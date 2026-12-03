@@ -21,7 +21,8 @@ const THEME_HELP: Partial<Record<RuleId, string>> = {
   lang_missing: 'Set lang="{{ request.locale.iso_code }}" on the <html> tag in theme.liquid.',
   viewport_missing: 'Add <meta name="viewport" content="width=device-width,initial-scale=1"> to theme.liquid.',
   og_missing: "Add Open Graph tags (most themes have a meta-tags snippet) and set a social sharing image in theme settings.",
-  schema_missing: "Structured data comes with PagePeak's theme app embed in an upcoming release.",
+  schema_missing: "Switch on the PagePeak SEO app embed in your theme and choose which structured data to add.",
+  schema_invalid: "Usually a theme or another app outputs broken JSON-LD. Check the page in Google's Rich Results Test; PagePeak's own data comes from its app embed.",
   alt_missing: "Every product image needs alt text. Fill it in bulk with a template or AI. Theme images (banners, logos) are edited in the theme editor.",
   html_heavy: "Large pages are usually caused by many sections or apps injecting markup. Remove unused sections and apps.",
   thin_content: "Add helpful, original text: what it is, who it's for, materials, sizing, care, FAQs.",
@@ -32,6 +33,7 @@ const THEME_HELP: Partial<Record<RuleId, string>> = {
 const FIX_PAGES: Partial<Record<FixArea, { label: string; path: string }>> = {
   meta: { label: "Fix meta tags", path: "/app/meta" },
   alt: { label: "Fix alt text", path: "/app/alt" },
+  schema: { label: "Set up structured data", path: "/app/schema" },
 };
 
 /** The fix link for one page: meta editor searched to the item, or the alt page. */

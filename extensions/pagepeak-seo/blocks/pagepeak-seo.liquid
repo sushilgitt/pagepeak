@@ -1,0 +1,17 @@
+{%- comment -%}
+  PagePeak app embed (head). It is driven by the app-data metafield
+  app.metafields.pagepeak.config, which the PagePeak admin writes, so settings
+  change without theme edits and nothing stays behind on uninstall.
+{%- endcomment -%}
+{%- assign pagepeak = app.metafields.pagepeak.config.value -%}
+{%- if pagepeak and pagepeak.schema -%}
+  {%- render 'pagepeak-schema', s: pagepeak.schema -%}
+{%- endif -%}
+
+{% schema %}
+{
+  "name": "PagePeak SEO",
+  "target": "head",
+  "settings": []
+}
+{% endschema %}

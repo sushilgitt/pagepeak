@@ -1,8 +1,60 @@
 /**
  * Shop.settings, typed. Stored as JSON and read through readSettings(), which
  * fills in defaults so an older row never misses a newer option.
- * Later phases add their sections here (schema, llms, speed, images…).
+ * Later phases add their sections here (speed, images…).
  */
+
+export const BUSINESS_TYPES = [
+  "Store",
+  "ClothingStore",
+  "ElectronicsStore",
+  "FurnitureStore",
+  "HomeGoodsStore",
+  "JewelryStore",
+  "ShoeStore",
+  "SportingGoodsStore",
+  "BookStore",
+  "GroceryStore",
+  "LocalBusiness",
+] as const;
+
+/** Which JSON-LD the app embed outputs. */
+export type SchemaSettings = {
+  organization: boolean;
+  website: boolean;
+  breadcrumbs: boolean;
+  /** Pro and up (richSchema): */
+  product: boolean;
+  collection: boolean;
+  article: boolean;
+  faq: boolean;
+  localBusiness: boolean;
+  /** Empty = the logo from the store's brand settings. */
+  logo: string;
+  sameAs: string[];
+  business: {
+    type: string;
+    phone: string;
+    street: string;
+    city: string;
+    region: string;
+    postalCode: string;
+    country: string;
+    priceRange: string;
+    openingHours: string[];
+  };
+};
+
+export type LlmsSettings = {
+  enabled: boolean;
+  /** One paragraph about the store; empty = the store description. */
+  summary: string;
+  includeProducts: boolean;
+  includeCollections: boolean;
+  includePages: boolean;
+  includeArticles: boolean;
+  maxProducts: number;
+};
 
 export type MetaTemplates = {
   /** Placeholders: {{title}} {{shop}} {{vendor}} {{type}} {{price}} {{description}} {{variant}} */
@@ -29,6 +81,8 @@ export type Settings = {
   aiLanguage: string;
   aiTone: string;
   brandKeywords: string;
+  schema: SchemaSettings;
+  llms: LlmsSettings;
   /** Dashboard checklist items the merchant dismissed. */
   dismissed: string[];
 };
@@ -52,6 +106,38 @@ export const DEFAULT_SETTINGS: Settings = {
   aiLanguage: "auto",
   aiTone: "clear, friendly and persuasive",
   brandKeywords: "",
+  schema: {
+    organization: true,
+    website: true,
+    breadcrumbs: true,
+    product: true,
+    collection: true,
+    article: true,
+    faq: true,
+    localBusiness: false,
+    logo: "",
+    sameAs: [],
+    business: {
+      type: "Store",
+      phone: "",
+      street: "",
+      city: "",
+      region: "",
+      postalCode: "",
+      country: "",
+      priceRange: "",
+      openingHours: [],
+    },
+  },
+  llms: {
+    enabled: true,
+    summary: "",
+    includeProducts: true,
+    includeCollections: true,
+    includePages: true,
+    includeArticles: true,
+    maxProducts: 200,
+  },
   dismissed: [],
 };
 
@@ -98,4 +184,42 @@ export function languageRule(settings: Pick<Settings, "aiLanguage">) {
   return settings.aiLanguage === "auto"
     ? "Write in the same language as the item's own title and text."
     : `Write in this language (ISO code): ${settings.aiLanguage}.`;
+}
+
+function lines(value: unknown, max: number) {
+  return (Array.isArray(value) ? value : [])
+    .map((v) => String(v).trim())
+    .filter(Boolean)
+    .slice(0, max);
+}
+
+/** Structured-data settings from a form: only known keys and sane values reach the storefront. */
+export function cleanSchema(input: Partial<SchemaSettings> | undefined): SchemaSettings {
+  const s = input ?? {};
+  const b: Partial<SchemaSettings["business"]> = s.business ?? {};
+  const text = (v: unknown, max = 200) => String(v ?? "").trim().slice(0, max);
+  const logo = text(s.logo, 500);
+  return {
+    organization: Boolean(s.organization),
+    website: Boolean(s.website),
+    breadcrumbs: Boolean(s.breadcrumbs),
+    product: Boolean(s.product),
+    collection: Boolean(s.collection),
+    article: Boolean(s.article),
+    faq: Boolean(s.faq),
+    localBusiness: Boolean(s.localBusiness),
+    logo: /^https:\/\/\S+$/.test(logo) ? logo : "",
+    sameAs: lines(s.sameAs, 20).filter((url) => /^https?:\/\/\S+$/.test(url)),
+    business: {
+      type: (BUSINESS_TYPES as readonly string[]).includes(String(b.type)) ? String(b.type) : "Store",
+      phone: text(b.phone, 40),
+      street: text(b.street),
+      city: text(b.city, 100),
+      region: text(b.region, 100),
+      postalCode: text(b.postalCode, 20),
+      country: text(b.country, 2).toUpperCase(),
+      priceRange: text(b.priceRange, 20),
+      openingHours: lines(b.openingHours, 14).map((h) => h.slice(0, 60)),
+    },
+  };
 }

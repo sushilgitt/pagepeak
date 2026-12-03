@@ -20,6 +20,16 @@ in the commit that finishes them.
   JSON schema). Errors are `AiError` with merchant-readable messages.
 - Admin GraphQL goes through `gql()` / `assertNoUserErrors()` (`shop.server.ts`);
   name operations `PagePeak…`.
+- Storefront: `extensions/pagepeak-seo` (theme app extension) reads only the
+  app-data metafield `pagepeak.config`. `publish.server.ts` builds it from
+  settings + plan and republishes from the `/app` layout loader whenever its
+  hash (`Shop.configHash`) changes, so new storefront options go in
+  `storefrontConfig()` and need no extra publish call. Liquid is tested by
+  rendering it with liquidjs (`storefront.test.ts`); check it with
+  `npx shopify theme check --path extensions/pagepeak-seo`.
+- App proxy `/apps/pagepeak/*` → routes `proxy.*` (`authenticate.public.appProxy`).
+- Route components can't import from `*.server` modules (constants included);
+  pass values through loader data.
 - Polaris form fields: use the wrappers in `components/fields.tsx` (React 18
   doesn't bind web-component events/properties).
 

@@ -7,7 +7,7 @@ import { AiError, aiConfigured } from "../lib/ai.server";
 import { activeJob, enqueue, jobView } from "../lib/jobs.server";
 import { META_JOB, getResources, saveMeta, suggestMeta, templateMeta, type BulkMetaPayload } from "../lib/meta.server";
 import { AI_COST, hasFeature } from "../lib/plans";
-import { listArticles, listCollections, listPages, listProducts, type ResourceType } from "../lib/resources.server";
+import { searchResources, type ResourceType } from "../lib/resources.server";
 import { LIMITS } from "../lib/templates";
 import { LimitError } from "../lib/usage.server";
 import { Checkbox, Select, TextArea, TextField } from "../components/fields";
@@ -25,18 +25,6 @@ function typeFrom(value: unknown): ResourceType {
   return TYPES.find((t) => t.id === value)?.id ?? "product";
 }
 
-type Admin = Parameters<typeof listProducts>[0];
-
-async function list(admin: Admin, type: ResourceType, q: string) {
-  if (type === "product") {
-    const term = q.replace(/["\\*:()]/g, " ").trim();
-    return listProducts(admin, LIST_LIMIT, term ? `title:*${term}*` : undefined);
-  }
-  const all = await (type === "collection" ? listCollections(admin, 1000) : type === "page" ? listPages(admin, 1000) : listArticles(admin, 1000));
-  const needle = q.toLowerCase();
-  return (needle ? all.filter((r) => r.title.toLowerCase().includes(needle)) : all).slice(0, LIST_LIMIT);
-}
-
 export const loader = async ({ request }: LoaderFunctionArgs) => {
   const { admin, shop, settings } = await adminContext(request);
   const params = new URL(request.url).searchParams;
@@ -44,7 +32,7 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
   const q = params.get("q")?.trim() ?? "";
   const missingOnly = params.get("missing") === "1";
   const shopName = shop.name ?? shop.domain;
-  const [resources, job] = await Promise.all([list(admin, type, q), activeJob(shop.id, META_JOB)]);
+  const [resources, job] = await Promise.all([searchResources(admin, type, q, LIST_LIMIT), activeJob(shop.id, META_JOB)]);
   const items = resources.map((r) => ({
     id: r.id,
     type: r.type,

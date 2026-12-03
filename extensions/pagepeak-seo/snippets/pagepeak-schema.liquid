@@ -1,0 +1,255 @@
+{%- comment -%}
+  JSON-LD for the current page. `s` is the schema part of the PagePeak config
+  (paid types already switched off by plan). Every value goes through | json,
+  which quotes and escapes it. Required properties come last in each object,
+  so optional ones can end with a comma.
+{%- endcomment -%}
+{%- assign base = request.origin -%}
+
+{%- if request.page_type == 'index' -%}
+  {%- if s.organization -%}
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "Organization",
+        "@id": {{ base | append: '/#organization' | json }},
+        {%- if s.logo != blank -%}
+          "logo": {{ s.logo | json }},
+        {%- elsif shop.brand.logo -%}
+          "logo": {{ shop.brand.logo | image_url: width: 600 | prepend: 'https:' | json }},
+        {%- endif -%}
+        {%- if s.sameAs.size > 0 -%}
+          "sameAs": {{ s.sameAs | json }},
+        {%- endif -%}
+        {%- if shop.brand.slogan != blank -%}
+          "slogan": {{ shop.brand.slogan | json }},
+        {%- endif -%}
+        "name": {{ shop.name | json }},
+        "url": {{ base | json }}
+      }
+    </script>
+  {%- endif -%}
+
+  {%- if s.website -%}
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "WebSite",
+        "@id": {{ base | append: '/#website' | json }},
+        "name": {{ shop.name | json }},
+        "url": {{ base | json }},
+        "potentialAction": {
+          "@type": "SearchAction",
+          "target": {
+            "@type": "EntryPoint",
+            "urlTemplate": {{ base | append: routes.search_url | append: '?q={search_term_string}' | json }}
+          },
+          "query-input": "required name=search_term_string"
+        }
+      }
+    </script>
+  {%- endif -%}
+
+  {%- if s.localBusiness -%}
+    {%- assign b = s.business -%}
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": {{ b.type | default: 'Store' | json }},
+        {%- if b.phone != blank -%}
+          "telephone": {{ b.phone | json }},
+        {%- endif -%}
+        {%- if b.priceRange != blank -%}
+          "priceRange": {{ b.priceRange | json }},
+        {%- endif -%}
+        {%- if b.openingHours.size > 0 -%}
+          "openingHours": {{ b.openingHours | json }},
+        {%- endif -%}
+        "name": {{ shop.name | json }},
+        "url": {{ base | json }},
+        "address": {
+          "@type": "PostalAddress",
+          "streetAddress": {{ b.street | json }},
+          "addressLocality": {{ b.city | json }},
+          "addressRegion": {{ b.region | json }},
+          "postalCode": {{ b.postalCode | json }},
+          "addressCountry": {{ b.country | json }}
+        }
+      }
+    </script>
+  {%- endif -%}
+{%- endif -%}
+
+{%- if s.product and request.page_type == 'product' and product -%}
+  {%- assign current = product.selected_or_first_available_variant -%}
+  {%- assign rating = product.metafields.reviews.rating.value -%}
+  {%- assign rating_count = product.metafields.reviews.rating_count.value | default: 0 -%}
+  <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "Product",
+      "@id": {{ base | append: product.url | append: '#product' | json }},
+      {%- if product.images.size > 0 -%}
+        "image": [
+          {%- for image in product.images limit: 6 -%}
+            {{ image | image_url: width: 1200 | prepend: 'https:' | json }}
+            {%- unless forloop.last -%},{%- endunless -%}
+          {%- endfor -%}
+        ],
+      {%- endif -%}
+      {%- if current.sku != blank -%}
+        "sku": {{ current.sku | json }},
+      {%- endif -%}
+      {%- if current.barcode != blank -%}
+        {%- assign barcode_size = current.barcode | size -%}
+        {%- case barcode_size -%}
+          {%- when 8 -%}"gtin8": {{ current.barcode | json }},
+          {%- when 12 -%}"gtin12": {{ current.barcode | json }},
+          {%- when 13 -%}"gtin13": {{ current.barcode | json }},
+          {%- when 14 -%}"gtin14": {{ current.barcode | json }},
+        {%- endcase -%}
+      {%- endif -%}
+      {%- if product.vendor != blank -%}
+        "brand": { "@type": "Brand", "name": {{ product.vendor | json }} },
+      {%- endif -%}
+      {%- if rating and rating_count > 0 -%}
+        "aggregateRating": {
+          "@type": "AggregateRating",
+          "ratingValue": {{ rating.rating | json }},
+          "bestRating": {{ rating.scale_max | json }},
+          "worstRating": {{ rating.scale_min | json }},
+          "reviewCount": {{ rating_count | json }}
+        },
+      {%- endif -%}
+      "name": {{ product.title | json }},
+      "url": {{ base | append: product.url | json }},
+      "description": {{ product.description | strip_html | strip_newlines | truncate: 5000 | json }},
+      "offers": [
+        {%- for variant in product.variants limit: 50 -%}
+          {
+            "@type": "Offer",
+            {%- if variant.sku != blank -%}
+              "sku": {{ variant.sku | json }},
+            {%- endif -%}
+            {%- if product.variants.size > 1 -%}
+              "name": {{ variant.title | json }},
+            {%- endif -%}
+            "url": {{ base | append: variant.url | json }},
+            "price": {{ variant.price | divided_by: 100.0 | json }},
+            "priceCurrency": {{ cart.currency.iso_code | json }},
+            "itemCondition": "https://schema.org/NewCondition",
+            "availability": "https://schema.org/{% if variant.available %}InStock{% else %}OutOfStock{% endif %}",
+            "seller": { "@type": "Organization", "name": {{ shop.name | json }} }
+          }
+          {%- unless forloop.last -%},{%- endunless -%}
+        {%- endfor -%}
+      ]
+    }
+  </script>
+{%- endif -%}
+
+{%- if s.collection and request.page_type == 'collection' and collection -%}
+  <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "CollectionPage",
+      {%- if collection.description != blank -%}
+        "description": {{ collection.description | strip_html | strip_newlines | truncate: 300 | json }},
+      {%- endif -%}
+      "name": {{ collection.title | json }},
+      "url": {{ base | append: collection.url | json }},
+      "mainEntity": {
+        "@type": "ItemList",
+        "itemListElement": [
+          {%- for item in collection.products limit: 20 -%}
+            {
+              "@type": "ListItem",
+              "position": {{ forloop.index }},
+              "url": {{ base | append: item.url | json }},
+              "name": {{ item.title | json }}
+            }
+            {%- unless forloop.last -%},{%- endunless -%}
+          {%- endfor -%}
+        ]
+      }
+    }
+  </script>
+{%- endif -%}
+
+{%- if s.article and request.page_type == 'article' and article -%}
+  <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "BlogPosting",
+      {%- if article.image -%}
+        "image": {{ article.image | image_url: width: 1200 | prepend: 'https:' | json }},
+      {%- endif -%}
+      "mainEntityOfPage": {{ base | append: article.url | json }},
+      "headline": {{ article.title | truncate: 110 | json }},
+      "description": {{ article.excerpt_or_content | strip_html | strip_newlines | truncate: 300 | json }},
+      "datePublished": {{ article.published_at | date: '%Y-%m-%dT%H:%M:%S%:z' | json }},
+      "dateModified": {{ article.updated_at | date: '%Y-%m-%dT%H:%M:%S%:z' | json }},
+      "author": { "@type": "Person", "name": {{ article.author | json }} },
+      "publisher": { "@type": "Organization", "name": {{ shop.name | json }}, "url": {{ base | json }} }
+    }
+  </script>
+{%- endif -%}
+
+{%- if s.breadcrumbs and request.page_type != 'index' -%}
+  {%- assign crumb_name = nil -%}
+  {%- case request.page_type -%}
+    {%- when 'product' -%}{%- assign crumb_name = product.title -%}{%- assign crumb_url = product.url -%}
+    {%- when 'collection' -%}{%- assign crumb_name = collection.title -%}{%- assign crumb_url = collection.url -%}
+    {%- when 'article' -%}{%- assign crumb_name = article.title -%}{%- assign crumb_url = article.url -%}
+    {%- when 'blog' -%}{%- assign crumb_name = blog.title -%}{%- assign crumb_url = blog.url -%}
+    {%- when 'page' -%}{%- assign crumb_name = page.title -%}{%- assign crumb_url = page.url -%}
+  {%- endcase -%}
+  {%- if crumb_name -%}
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "BreadcrumbList",
+        "itemListElement": [
+          { "@type": "ListItem", "position": 1, "name": {{ shop.name | json }}, "item": {{ base | json }} }
+          {%- assign position = 2 -%}
+          {%- if request.page_type == 'product' and collection -%}
+            ,{ "@type": "ListItem", "position": 2, "name": {{ collection.title | json }}, "item": {{ base | append: collection.url | json }} }
+            {%- assign position = 3 -%}
+          {%- elsif request.page_type == 'article' and blog -%}
+            ,{ "@type": "ListItem", "position": 2, "name": {{ blog.title | json }}, "item": {{ base | append: blog.url | json }} }
+            {%- assign position = 3 -%}
+          {%- endif -%}
+          ,{ "@type": "ListItem", "position": {{ position }}, "name": {{ crumb_name | json }}, "item": {{ base | append: crumb_url | json }} }
+        ]
+      }
+    </script>
+  {%- endif -%}
+{%- endif -%}
+
+{%- if s.faq -%}
+  {%- case request.page_type -%}
+    {%- when 'product' -%}{%- assign faq = product.metafields.pagepeak.faq.value -%}
+    {%- when 'collection' -%}{%- assign faq = collection.metafields.pagepeak.faq.value -%}
+    {%- when 'page' -%}{%- assign faq = page.metafields.pagepeak.faq.value -%}
+    {%- when 'article' -%}{%- assign faq = article.metafields.pagepeak.faq.value -%}
+    {%- else -%}{%- assign faq = nil -%}
+  {%- endcase -%}
+  {%- if faq and faq.size > 0 -%}
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "FAQPage",
+        "mainEntity": [
+          {%- for item in faq limit: 20 -%}
+            {
+              "@type": "Question",
+              "name": {{ item.q | json }},
+              "acceptedAnswer": { "@type": "Answer", "text": {{ item.a | json }} }
+            }
+            {%- unless forloop.last -%},{%- endunless -%}
+          {%- endfor -%}
+        ]
+      }
+    </script>
+  {%- endif -%}
+{%- endif -%}

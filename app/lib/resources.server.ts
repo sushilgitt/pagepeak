@@ -258,3 +258,17 @@ export function listResources(admin: AdminGraphql, type: ResourceType, limit = I
 export function absolute(url: string, base: string) {
   return new URL(url, base.endsWith("/") ? base : `${base}/`).toString();
 }
+
+/**
+ * One type's items for an admin list: products searched by Shopify (the
+ * catalog can be huge), the rest filtered here by title.
+ */
+export async function searchResources(admin: AdminGraphql, type: ResourceType, q: string, limit: number): Promise<Resource[]> {
+  if (type === "product") {
+    const term = q.replace(/["\\*:()]/g, " ").trim();
+    return listProducts(admin, limit, term ? `title:*${term}*` : undefined);
+  }
+  const all = await (type === "collection" ? listCollections(admin, 1000) : type === "page" ? listPages(admin, 1000) : listArticles(admin, 1000));
+  const needle = q.trim().toLowerCase();
+  return (needle ? all.filter((r) => r.title.toLowerCase().includes(needle)) : all).slice(0, limit);
+}

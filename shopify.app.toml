@@ -23,6 +23,13 @@ scopes = "read_locales,read_themes,write_content,write_files,write_online_store_
 [auth]
 redirect_urls = [ "https://example.com/auth/callback" ]
 
+[app_proxy]
+# Storefront URLs under /apps/pagepeak/*, e.g. llms.txt. `shopify app dev`
+# points this at the tunnel; deploy sets the production host.
+url = "https://example.com/proxy"
+subpath = "pagepeak"
+prefix = "apps"
+
 [webhooks]
 # Keep in step with apiVersion in app/shopify.server.ts.
 api_version = "2026-07"

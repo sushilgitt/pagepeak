@@ -57,6 +57,8 @@ model Shop {
   /// Allow usage past the plan's allowance (billed). Off by default.
   overage       Boolean   @default(false)
   settings      Json      @default("{}")
+  /// Hash of the storefront config last written to the app-data metafield.
+  configHash    String?
   installedAt   DateTime  @default(now())
   uninstalledAt DateTime?
 

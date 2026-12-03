@@ -14,12 +14,21 @@ npm run config:link    # once: create/link the Partner app (fills client_id)
 npm run dev            # shopify app dev: tunnel, migrations, dev server
 ```
 
+## Storefront
+
+- **Theme app extension** `extensions/pagepeak-seo`: the *PagePeak SEO* app
+  embed (JSON-LD) and the *FAQ (PagePeak)* section block. Merchants switch the
+  embed on in the theme editor; the admin links there and detects it.
+- **App proxy** `/apps/pagepeak/llms.txt`; the llms.txt page can add a
+  `/llms.txt` URL redirect to it.
+
 ## Checks
 
 ```sh
 npm run typecheck
 npm test                                     # unit tests, no database
 npm run test:db                              # + database/end-to-end tests (needs db:up)
+npx shopify theme check --path extensions/pagepeak-seo
 ```
 
 ## Environment

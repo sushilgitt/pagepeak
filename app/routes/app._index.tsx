@@ -9,16 +9,18 @@ import { usageFor } from "../lib/usage.server";
 import { AUDIT_JOB, latestAudits } from "../lib/audit/audit.server";
 import { topIssues } from "../lib/audit/rules";
 import { activeJob, jobView } from "../lib/jobs.server";
+import { embedLink, embedStatus } from "../lib/publish.server";
 import { JobProgress, Meter as MeterBar, ScoreRing } from "../components/JobProgress";
 import { PlanButton } from "../components/PlanButton";
 
 export const loader = async ({ request }: LoaderFunctionArgs) => {
   const { admin, shop, settings } = await adminContext(request);
-  const [usage, handle, audits, job] = await Promise.all([
+  const [usage, handle, audits, job, embed] = await Promise.all([
     usageFor(shop),
     appHandle(admin),
     latestAudits(shop.id),
     activeJob(shop.id, AUDIT_JOB),
+    embedStatus(admin),
   ]);
   const [latest, previous] = audits;
   const summary = (latest?.summary ?? {}) as Record<string, number>;
@@ -46,6 +48,8 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
     aiReady: aiConfigured(),
     hasPassword: Boolean(settings.storefrontPassword),
     devStore: shop.devStore,
+    embedOn: embed.on,
+    embedUrl: embedLink(shop.domain),
   };
 };
 
@@ -116,6 +120,7 @@ export default function Dashboard() {
         <s-stack gap="small-300">
           <Step done={true} label="Install PagePeak" />
           <Step done={d.score !== null} label="Run your first SEO audit" href="/app/audit" />
+          <Step done={d.embedOn === true} label="Switch on the PagePeak SEO embed in your theme" href={d.embedUrl} external />
           <Step
             done={!d.devStore || d.hasPassword}
             label="Add your storefront password (password-protected stores only)"
@@ -142,11 +147,17 @@ export default function Dashboard() {
   );
 }
 
-function Step({ done, label, href }: { done: boolean; label: string; href?: string }) {
+function Step({ done, label, href, external }: { done: boolean; label: string; href?: string; external?: boolean }) {
   return (
     <s-stack direction="inline" gap="small-200" alignItems="center">
       <s-badge tone={done ? "success" : "warning"}>{done ? "Done" : "To do"}</s-badge>
-      {href && !done ? <s-link href={href}>{label}</s-link> : <s-text>{label}</s-text>}
+      {href && !done ? (
+        <s-link href={href} target={external ? "_blank" : undefined}>
+          {label}
+        </s-link>
+      ) : (
+        <s-text>{label}</s-text>
+      )}
     </s-stack>
   );
 }

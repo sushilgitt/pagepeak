@@ -45,11 +45,11 @@ commit that finishes them.
 - [x] Auto-apply to new products (products/create webhook)
 
 ## Phase 4: Storefront: structured data, llms.txt, FAQs
-- [ ] Theme app extension (app embed) reading `app.metafields.pagepeak.config`
-- [ ] JSON-LD: Organization, WebSite+SearchAction, Product (+reviews), Breadcrumb, Article, Collection, FAQ, LocalBusiness
-- [ ] Embed status detection + deep link to the theme editor
-- [ ] llms.txt via app proxy
-- [ ] Product FAQs (AI draft + editor) → FAQPage JSON-LD
+- [x] Theme app extension (app embed) reading `app.metafields.pagepeak.config`
+- [x] JSON-LD: Organization, WebSite+SearchAction, Product (+reviews), Breadcrumb, Article, Collection, FAQ, LocalBusiness
+- [x] Embed status detection + deep link to the theme editor
+- [x] llms.txt via app proxy
+- [x] Product FAQs (AI draft + editor) → FAQPage JSON-LD
 
 ## Phase 5: Links & redirects
 - [ ] Broken links list, one-click redirects (`urlRedirectCreate`)
