@@ -1,0 +1,71 @@
+# PagePeak roadmap
+
+PagePeak is an SEO and AI-search (GEO) toolkit for Shopify stores, built from
+scratch. Status: [x] done, [~] in progress, [ ] to do. Tick items in the same
+commit that finishes them.
+
+## Principles
+- Audit the **rendered storefront HTML** (what Google and AI crawlers see),
+  never admin fields alone.
+- Everything that touches the storefront goes through a **theme app extension**
+  (app embed) configured by one app-data metafield, so uninstalling leaves
+  nothing behind in the theme.
+- Long work (crawls, bulk edits, AI batches) is a **background job** with
+  progress, cancel and retry.
+- Metered usage is a **ledger**: charge before the work, refund if it fails.
+
+## Phase 1: Foundation ✅
+- [x] React Router 7 app template, Polaris web components, App Bridge
+- [x] Prisma/Postgres schema: Session, Shop, Job, Usage; docker-compose Postgres
+- [x] Shop provisioning (afterAuth + loader), profile sync, uninstall handling
+- [x] Webhooks: app/uninstalled, app/scopes_update, GDPR compliance topics
+- [x] Postgres job queue (`FOR UPDATE SKIP LOCKED`), worker, retries, cancel, progress UI
+- [x] Plans (Free / Pro / Premium) + usage ledger with 30-day periods
+- [x] Managed pricing: plan sync from active subscriptions, hosted plan page
+- [x] Typed settings with defaults; Settings page (storefront password, AI voice)
+- [x] AI module (Claude via official SDK, structured JSON output)
+- [x] Dashboard shell with setup checklist and usage meters
+- [x] Unit tests + DB integration tests
+
+## Phase 2: SEO audit ✅
+- [x] Storefront crawler: password-protected stores, 429 backoff, HEAD→GET fallback, concurrency
+- [x] HTML parser → page facts (title, meta, H1, alt, canonical, robots, OG, JSON-LD, word count)
+- [x] Pure rules + per-page and site scores; duplicate titles/descriptions
+- [x] Internal broken-link check (skips cart/checkout/account)
+- [x] Audit pages charged up front, refunded on cancel/failure; last 10 audits kept
+- [x] Audit page: score, issues by rule, type filter, pagination, theme fix help, "Edit in Shopify" links
+- [x] Dashboard: score, trend, top issues, audit progress
+- [ ] "Fix" buttons into PagePeak's own editors (arrive with phases 3–6)
+
+## Phase 3: Meta tags & alt text
+- [ ] Resource listing (products, collections, pages, articles) with SEO fields
+- [ ] Meta editor: per-resource, bulk, templates with placeholders, live SERP preview
+- [ ] AI meta titles/descriptions (credits)
+- [ ] Image alt text: template + AI vision, bulk jobs
+- [ ] Auto-apply to new products (products/create webhook)
+
+## Phase 4: Storefront: structured data, llms.txt, FAQs
+- [ ] Theme app extension (app embed) reading `app.metafields.pagepeak.config`
+- [ ] JSON-LD: Organization, WebSite+SearchAction, Product (+reviews), Breadcrumb, Article, Collection, FAQ, LocalBusiness
+- [ ] Embed status detection + deep link to the theme editor
+- [ ] llms.txt via app proxy
+- [ ] Product FAQs (AI draft + editor) → FAQPage JSON-LD
+
+## Phase 5: Links & redirects
+- [ ] Broken links list, one-click redirects (`urlRedirectCreate`)
+- [ ] 404 monitor (embed beacon → app proxy), suggested targets, auto-redirect rules
+
+## Phase 6: Images & speed
+- [ ] Image compression (sharp) with backup to Files + restore; SEO file names
+- [ ] Speed embed: instant-click prefetch, lazy images, preconnect (plan levels)
+- [ ] Core Web Vitals via PageSpeed Insights, before/after history
+
+## Phase 7: Content & growth
+- [ ] AI blog: keyword → outline → draft → publish, scheduling
+- [ ] Google Search Console connect; rank tracking
+- [ ] AI-search visibility checks; competitor analysis
+- [ ] Translations for meta/alt; robots/noindex controls
+
+## Phase 8: Launch
+- [ ] Partner-dashboard managed pricing plans (handles `pro`, `premium`)
+- [ ] Onboarding, privacy policy, App Store listing, Built for Shopify checks

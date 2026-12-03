@@ -1,0 +1,44 @@
+# PagePeak: SEO & AI search for Shopify
+
+An embedded Shopify app that audits a store the way search engines and AI
+assistants see it, then fixes meta tags, alt text, structured data, broken
+links and speed. Roadmap and status: [`docs/ROADMAP.md`](docs/ROADMAP.md).
+
+## Run locally
+
+```sh
+npm install
+npm run db:up          # Postgres in Docker on localhost:5433
+cp .env.example .env   # DATABASE_URL for prisma commands
+npm run config:link    # once: create/link the Partner app (fills client_id)
+npm run dev            # shopify app dev: tunnel, migrations, dev server
+```
+
+## Checks
+
+```sh
+npm run typecheck
+npm test                                     # unit tests, no database
+npm run test:db                              # + database/end-to-end tests (needs db:up)
+```
+
+## Environment
+
+| Variable | |
+|---|---|
+| `SHOPIFY_API_KEY`, `SHOPIFY_API_SECRET`, `SHOPIFY_APP_URL`, `SCOPES` | set by `shopify app dev`; in production from the Partner dashboard (`SCOPES` must match `shopify.app.toml`) |
+| `DATABASE_URL` | Postgres |
+| `PAGEPEAK_AI_KEY` | Anthropic API key (or `ANTHROPIC_API_KEY`) |
+| `PAGEPEAK_AI_MODEL`, `PAGEPEAK_AI_MODEL_BIG` | optional model overrides (default `claude-opus-5-5`) |
+| `PAGEPEAK_WORKERS` | parallel background jobs per process (default 3) |
+| `PAGEPEAK_WORKER=off` | web-only process (no job worker) |
+
+## Deploy
+
+One Docker image (`Dockerfile`); `npm run docker-start` applies migrations and
+starts the server. App config and extensions deploy with `npm run deploy`.
+
+## Windows note
+
+If Smart App Control blocks Rollup's native binary (`ERR_DLOPEN_FAILED`), the
+`overrides` entry in `package.json` already swaps in `@rollup/wasm-node`.

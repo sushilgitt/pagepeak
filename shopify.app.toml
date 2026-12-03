@@ -1,0 +1,20 @@
+# Learn more about configuring your app at https://shopify.dev/docs/apps/tools/cli/configuration
+
+client_id = "4e429c346ae83f3d04e369758285d3b8"
+name = "PagePeak"
+application_url = "https://example.com"
+embedded = true
+
+[access_scopes]
+# Learn more at https://shopify.dev/docs/apps/tools/cli/configuration#access_scopes
+scopes = "read_locales,read_themes,write_content,write_files,write_online_store_navigation,write_products,write_translations"
+
+[auth]
+redirect_urls = [ "https://example.com/api/auth" ]
+
+[webhooks]
+api_version = "2027-01"
+
+[build]
+include_config_on_deploy = true
+automatically_update_urls_on_dev = true

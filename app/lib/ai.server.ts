@@ -1,0 +1,128 @@
+import Anthropic from "@anthropic-ai/sdk";
+
+/**
+ * The one place PagePeak talks to a language model (Claude, via the official
+ * SDK). Feature modules ask for JSON matching a schema and never see the API.
+ *
+ *   PAGEPEAK_AI_KEY        API key (ANTHROPIC_API_KEY is honoured too)
+ *   PAGEPEAK_AI_MODEL      model for short texts: meta tags, alt text, FAQs
+ *   PAGEPEAK_AI_MODEL_BIG  model for long texts: articles, rewrites
+ */
+
+/** A failure the merchant should read: never a stack trace, never the key. */
+export class AiError extends Error {}
+
+const DEFAULT_MODEL = "claude-opus-5-5";
+
+const env = (name: string) => (process.env[name] || "").trim();
+
+export function aiConfigured() {
+  return Boolean(env("PAGEPEAK_AI_KEY") || env("ANTHROPIC_API_KEY"));
+}
+
+let client: Anthropic | null = null;
+function getClient() {
+  if (!aiConfigured()) throw new AiError("AI features need an API key on the server (PAGEPEAK_AI_KEY).");
+  client ??= new Anthropic({ apiKey: env("PAGEPEAK_AI_KEY") || env("ANTHROPIC_API_KEY"), maxRetries: 2 });
+  return client;
+}
+
+export interface AskImage {
+  /** "image/png" | "image/jpeg" | "image/gif" | "image/webp" */
+  media: "image/png" | "image/jpeg" | "image/gif" | "image/webp";
+  base64: string;
+}
+
+export interface AskOptions {
+  system: string;
+  user: string;
+  /** JSON Schema the answer must match (structured outputs). */
+  schema: Record<string, unknown>;
+  images?: AskImage[];
+  /** "big" for long content; "small" (default) for short texts. */
+  size?: "small" | "big";
+  /** Seconds before giving up. */
+  timeout?: number;
+}
+
+/** Asks Claude for a JSON object matching `schema` and returns it parsed. */
+export async function askJson<T>(options: AskOptions): Promise<T> {
+  const big = options.size === "big";
+  const model = (big ? env("PAGEPEAK_AI_MODEL_BIG") : env("PAGEPEAK_AI_MODEL")) || DEFAULT_MODEL;
+  const content: Anthropic.Beta.BetaContentBlockParam[] = [
+    ...(options.images ?? []).map((image) => ({
+      type: "image" as const,
+      source: { type: "base64" as const, media_type: image.media, data: image.base64 },
+    })),
+    { type: "text", text: options.user },
+  ];
+
+  try {
+    // Streaming keeps long answers clear of HTTP timeouts; finalMessage()
+    // collects the whole reply.
+    const message = await getClient()
+      .beta.messages.stream(
+        {
+          model,
+          max_tokens: big ? 64000 : 16000,
+          // Short SEO texts don't need deep reasoning; articles get more.
+          output_config: { effort: big ? "high" : "low", format: { type: "json_schema", schema: options.schema } },
+          // If a safety classifier declines, the API retries on a fallback model.
+          betas: ["server-side-fallback-2026-07-01"],
+          fallbacks: "default",
+          system: options.system,
+          messages: [{ role: "user", content }],
+        },
+        { timeout: (options.timeout ?? (big ? 600 : 120)) * 1000 },
+      )
+      .finalMessage();
+
+    if (message.stop_reason === "refusal") throw new AiError("The AI declined this request.");
+    if (message.stop_reason === "max_tokens") throw new AiError("The answer was cut short. Try fewer items at once.");
+    const text = message.content
+      .filter((block): block is Anthropic.Beta.BetaTextBlock => block.type === "text")
+      .map((block) => block.text)
+      .join("");
+    if (!text.trim()) throw new AiError("The AI sent an empty answer. Try again.");
+    return parseJson<T>(text);
+  } catch (error) {
+    throw toAiError(error);
+  }
+}
+
+function toAiError(error: unknown): AiError {
+  if (error instanceof AiError) return error;
+  if (error instanceof Anthropic.AuthenticationError || error instanceof Anthropic.PermissionDeniedError) {
+    return new AiError("The AI API key was rejected. Check the server configuration.");
+  }
+  if (error instanceof Anthropic.RateLimitError) return new AiError("The AI service is busy. Try again in a moment.");
+  if (error instanceof Anthropic.APIConnectionTimeoutError) return new AiError("The AI took too long to answer. Try again.");
+  if (error instanceof Anthropic.BadRequestError) {
+    console.error("AI request rejected", error.message);
+    return new AiError("The AI service rejected the request. Check the configured model.");
+  }
+  if (error instanceof Anthropic.APIError && (error.status ?? 0) >= 500) {
+    return new AiError("The AI service is having trouble. Try again in a moment.");
+  }
+  console.error("AI request failed", error);
+  return new AiError("Could not reach the AI service. Try again in a moment.");
+}
+
+/** Parses the model's JSON, tolerating a code fence around it. */
+export function parseJson<T>(text: string): T {
+  const cleaned = text.trim().replace(/^```(?:json)?\s*/i, "").replace(/\s*```$/, "");
+  try {
+    return JSON.parse(cleaned) as T;
+  } catch {
+    const start = cleaned.indexOf("{");
+    const end = cleaned.lastIndexOf("}");
+    if (start >= 0 && end > start) {
+      try {
+        return JSON.parse(cleaned.slice(start, end + 1)) as T;
+      } catch {
+        // fall through
+      }
+    }
+    throw new AiError("The answer came back in an unexpected format. Try again.");
+  }
+}

@@ -1,0 +1,164 @@
+// PagePeak: SEO & AI-search toolkit for Shopify.
+//
+// Shop.settings holds everything the settings pages edit, as JSON, so a new
+// option never needs a migration. Anything the server filters or sorts on is
+// a real column. Each phase adds its own models in its own migration.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+/// Shopify OAuth sessions (shape required by @shopify/shopify-app-session-storage-prisma).
+model Session {
+  id                  String    @id
+  shop                String
+  state               String
+  isOnline            Boolean   @default(false)
+  scope               String?
+  expires             DateTime?
+  accessToken         String
+  userId              BigInt?
+  firstName           String?
+  lastName            String?
+  email               String?
+  accountOwner        Boolean   @default(false)
+  locale              String?
+  collaborator        Boolean?  @default(false)
+  emailVerified       Boolean?  @default(false)
+  refreshToken        String?
+  refreshTokenExpires DateTime?
+
+  @@index([shop])
+}
+
+enum Plan {
+  FREE
+  PRO
+  PREMIUM
+}
+
+model Shop {
+  id            String    @id @default(cuid())
+  domain        String    @unique
+  name          String?
+  email         String?
+  primaryUrl    String?
+  currencyCode  String?
+  timezone      String?
+  devStore      Boolean   @default(false)
+  plan          Plan      @default(FREE)
+  /// Start of the current 30-day usage period.
+  periodStart   DateTime  @default(now())
+  /// Allow usage past the plan's allowance (billed). Off by default.
+  overage       Boolean   @default(false)
+  settings      Json      @default("{}")
+  installedAt   DateTime  @default(now())
+  uninstalledAt DateTime?
+
+  jobs   Job[]
+  usage  Usage[]
+  audits Audit[]
+  links  Link[]
+}
+
+enum JobStatus {
+  QUEUED
+  RUNNING
+  DONE
+  FAILED
+  CANCELLED
+}
+
+/// Background work: crawls, bulk edits, AI batches, image compression.
+model Job {
+  id         String    @id @default(cuid())
+  shopId     String
+  shop       Shop      @relation(fields: [shopId], references: [id], onDelete: Cascade)
+  type       String
+  status     JobStatus @default(QUEUED)
+  payload    Json      @default("{}")
+  result     Json?
+  error      String?
+  progress   Int       @default(0)
+  total      Int       @default(0)
+  attempts   Int       @default(0)
+  runAfter   DateTime  @default(now())
+  lockedAt   DateTime?
+  createdAt  DateTime  @default(now())
+  startedAt  DateTime?
+  finishedAt DateTime?
+
+  @@index([status, runAfter])
+  @@index([shopId, type, createdAt])
+}
+
+/// Metered usage ledger (AI credits, image compressions, audit pages).
+/// Refunds are negative rows, so the sum is always the truth.
+model Usage {
+  id        String   @id @default(cuid())
+  shopId    String
+  shop      Shop     @relation(fields: [shopId], references: [id], onDelete: Cascade)
+  meter     String
+  amount    Int
+  reason    String?
+  createdAt DateTime @default(now())
+
+  @@index([shopId, meter, createdAt])
+}
+
+/// One full-site audit run.
+model Audit {
+  id         String      @id @default(cuid())
+  shopId     String
+  shop       Shop        @relation(fields: [shopId], references: [id], onDelete: Cascade)
+  jobId      String?
+  score      Int?
+  pages      Int         @default(0)
+  /// Pages affected per rule id, e.g. {"title_long": 12, "broken_links": 3}.
+  summary    Json        @default("{}")
+  createdAt  DateTime    @default(now())
+  finishedAt DateTime?
+  results    AuditPage[]
+
+  @@index([shopId, createdAt])
+}
+
+/// One storefront page as the audit saw it.
+model AuditPage {
+  id           String  @id @default(cuid())
+  auditId      String
+  audit        Audit   @relation(fields: [auditId], references: [id], onDelete: Cascade)
+  url          String
+  /// home | product | collection | page | article
+  resourceType String
+  /// Admin GID, for "fix" links.
+  resourceId   String?
+  status       Int
+  title        String?
+  description  String?
+  score        Int
+  /// [{rule, severity, detail?}]
+  issues       Json    @default("[]")
+
+  @@index([auditId, score])
+}
+
+/// A broken link found on the storefront (status >= 400, or 0 = unreachable).
+model Link {
+  id        String   @id @default(cuid())
+  shopId    String
+  shop      Shop     @relation(fields: [shopId], references: [id], onDelete: Cascade)
+  url       String
+  sourceUrl String
+  status    Int
+  checkedAt DateTime @default(now())
+  fixed     Boolean  @default(false)
+
+  @@unique([shopId, url, sourceUrl])
+  @@index([shopId, fixed])
+}

@@ -1,0 +1,27 @@
+# PagePeak: notes for agents
+
+SEO & GEO toolkit for Shopify: React Router 7 app template, Polaris web
+components (`s-*`), Prisma/Postgres. Roadmap: `docs/ROADMAP.md`; tick items
+in the commit that finishes them.
+
+## Layout
+- `app/lib/jobs.server.ts`: Postgres job queue. Long work is a job:
+  `registerJob(type, handler)` in its feature module, and that module is
+  imported from `app/lib/worker.server.ts`. The admin polls `/app/jobs/:id`
+  via `components/JobProgress.tsx`. Throw `PermanentError` for failures a
+  retry won't fix.
+- `app/lib/usage.server.ts` + `plans.ts`: metered usage. `spend()` before the
+  work, `refund()` if it fails. Feature gates: `hasFeature(plan, feature)`.
+- `app/lib/settings.ts`: typed `Shop.settings` with defaults; save with
+  `saveSettings()` (`context.server.ts`). Add new options to the defaults; no
+  migration needed.
+- `app/lib/billing.server.ts`: managed pricing; plan synced on every admin load.
+- `app/lib/ai.server.ts`: the only place that calls a model (`askJson` with a
+  JSON schema). Errors are `AiError` with merchant-readable messages.
+- Admin GraphQL goes through `gql()` / `assertNoUserErrors()` (`shop.server.ts`);
+  name operations `PagePeak…`.
+- Polaris form fields: use the wrappers in `components/fields.tsx` (React 18
+  doesn't bind web-component events/properties).
+
+## Checks
+`npm run typecheck` and `npm test` must pass before a commit.
