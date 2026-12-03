@@ -35,6 +35,9 @@ export function storefrontConfig(shop: Pick<Shop, "plan" | "settings">) {
       sameAs: schema.sameAs,
       business,
     },
+    // The embed reports 404s to the app proxy on every plan (the log is free;
+    // automatic redirects are Pro and decided on the server).
+    notFound: true,
   };
 }
 

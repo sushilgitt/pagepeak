@@ -142,8 +142,9 @@ describe("renderLlms", () => {
 
 const extension = fileURLToPath(new URL("../../extensions/pagepeak-seo/", import.meta.url));
 
-function engine(): LiquidT {
-  const liquid = new Liquid({ root: [`${extension}snippets`], extname: ".liquid", strictFilters: true });
+/** `globals` are Shopify's global objects, which snippets loaded with {% render %} still see. */
+function engine(globals: Record<string, unknown> = {}): LiquidT {
+  const liquid = new Liquid({ root: [`${extension}snippets`], extname: ".liquid", strictFilters: true, globals });
   // Shopify's json escapes <, > and & (as <…), which is what keeps a
   // "</script>" in a product title inside the script tag. Mirror that.
   liquid.registerFilter("json", (value: unknown) =>
@@ -249,5 +250,21 @@ describe("pagepeak-schema.liquid", () => {
     expect(html).toContain("&lt;b&gt;Q&lt;/b&gt;");
     expect(html).toContain("line1<br>line2");
     expect(html).toContain(" open>");
+  });
+});
+
+describe("pagepeak-seo.liquid embed", () => {
+  const embed = async (template: string, notFound = true) =>
+    engine(base).parseAndRender((await import("node:fs")).readFileSync(`${extension}blocks/pagepeak-seo.liquid`, "utf8"), {
+      template: { name: template },
+      app: { metafields: { pagepeak: { config: { value: { schema: { ...allOn, localBusiness: false }, notFound } } } } },
+    });
+  it("reports 404s only on the 404 template, when switched on", async () => {
+    expect(await embed("404")).toContain('fetch("/apps/pagepeak/404"');
+    expect(await embed("index")).not.toContain("/apps/pagepeak/404");
+    expect(await embed("404", false)).not.toContain("/apps/pagepeak/404");
+  });
+  it("outputs the structured data through the snippet", async () => {
+    expect(await embed("index")).toContain('"@type": "Organization"');
   });
 });

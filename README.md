@@ -20,7 +20,8 @@ npm run dev            # shopify app dev: tunnel, migrations, dev server
   embed (JSON-LD) and the *FAQ (PagePeak)* section block. Merchants switch the
   embed on in the theme editor; the admin links there and detects it.
 - **App proxy** `/apps/pagepeak/llms.txt`; the llms.txt page can add a
-  `/llms.txt` URL redirect to it.
+  `/llms.txt` URL redirect to it. `/apps/pagepeak/404` receives the embed's
+  404 reports (logged; Pro can auto-redirect close matches).
 
 ## Checks
 
@@ -44,8 +45,19 @@ npx shopify theme check --path extensions/pagepeak-seo
 
 ## Deploy
 
-One Docker image (`Dockerfile`); `npm run docker-start` applies migrations and
-starts the server. App config and extensions deploy with `npm run deploy`.
+Production runs from `deploy/docker-compose.prod.yml`: Postgres, the app
+(migrations apply on start) and Caddy for HTTPS. On the server, in
+`/opt/pagepeak` with a `.env` (see `.env.example`, plus `APP_HOST` and
+`DB_PASSWORD`):
+
+```sh
+sh deploy/install.sh   # installs Docker if needed, builds, starts, waits for HTTPS
+```
+
+Run it again to update. App config, webhooks, the app proxy and the theme
+extension go to Shopify with `npm run deploy`; check `application_url` in
+`shopify.app.toml` is the production host first (`npm run dev` repoints it to
+the dev tunnel).
 
 ## Windows note
 

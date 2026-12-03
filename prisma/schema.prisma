@@ -66,6 +66,7 @@ model Shop {
   usage  Usage[]
   audits Audit[]
   links  Link[]
+  notFound NotFound[]
 }
 
 enum JobStatus {
@@ -163,4 +164,26 @@ model Link {
 
   @@unique([shopId, url, sourceUrl])
   @@index([shopId, fixed])
+}
+
+/// 404s reported by the storefront embed, one row per path.
+model NotFound {
+  id         String   @id @default(cuid())
+  shopId     String
+  shop       Shop     @relation(fields: [shopId], references: [id], onDelete: Cascade)
+  path       String
+  referrer   String?
+  hits       Int      @default(1)
+  firstSeen  DateTime @default(now())
+  lastSeen   DateTime @default(now())
+  /// Where it now redirects (by PagePeak), or null while unresolved.
+  redirectTo String?
+  /// The merchant chose to leave it as a 404.
+  ignored    Boolean  @default(false)
+  /// Set when PagePeak created the redirect automatically.
+  autoAt     DateTime?
+
+  @@unique([shopId, path])
+  @@index([shopId, lastSeen])
+  @@index([shopId, autoAt])
 }

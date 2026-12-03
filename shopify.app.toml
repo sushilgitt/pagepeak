@@ -4,7 +4,7 @@
 
 client_id = "4e429c346ae83f3d04e369758285d3b8"
 name = "PagePeak"
-application_url = "https://example.com"
+application_url = "https://pagepeak.77-216-167-173.sslip.io"
 embedded = true
 
 [build]
@@ -21,12 +21,12 @@ automatically_update_urls_on_dev = true
 scopes = "read_locales,read_themes,write_content,write_files,write_online_store_navigation,write_products,write_translations"
 
 [auth]
-redirect_urls = [ "https://example.com/auth/callback" ]
+redirect_urls = [ "https://pagepeak.77-216-167-173.sslip.io/auth/callback" ]
 
 [app_proxy]
 # Storefront URLs under /apps/pagepeak/*, e.g. llms.txt. `shopify app dev`
 # points this at the tunnel; deploy sets the production host.
-url = "https://example.com/proxy"
+url = "https://pagepeak.77-216-167-173.sslip.io/proxy"
 subpath = "pagepeak"
 prefix = "apps"
 

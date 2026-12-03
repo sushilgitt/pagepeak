@@ -34,6 +34,7 @@ const FIX_PAGES: Partial<Record<FixArea, { label: string; path: string }>> = {
   meta: { label: "Fix meta tags", path: "/app/meta" },
   alt: { label: "Fix alt text", path: "/app/alt" },
   schema: { label: "Set up structured data", path: "/app/schema" },
+  links: { label: "Redirect it", path: "/app/links" },
 };
 
 /** The fix link for one page: meta editor searched to the item, or the alt page. */
@@ -185,7 +186,11 @@ export default function AuditPage() {
               <s-stack gap="small-200">
                 <s-heading>{d.audit.pages} pages checked</s-heading>
                 <s-text color="subdued">Finished {new Date(d.audit.finishedAt).toLocaleString()}</s-text>
-                {d.brokenLinks ? <s-text tone="critical">{d.brokenLinks} broken internal links found</s-text> : <s-text>No broken internal links</s-text>}
+                {d.brokenLinks ? (
+                  <s-link href="/app/links">{`${d.brokenLinks} broken internal links found: fix them`}</s-link>
+                ) : (
+                  <s-text>No broken internal links</s-text>
+                )}
               </s-stack>
             </s-stack>
           </s-section>

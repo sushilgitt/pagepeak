@@ -8,6 +8,30 @@
   {%- render 'pagepeak-schema', s: pagepeak.schema -%}
 {%- endif -%}
 
+{%- if pagepeak.notFound and template.name == '404' -%}
+  {%- comment -%}
+    Reports this 404 to PagePeak (app proxy). With auto-redirect on, the answer
+    names a live page to send the visitor to. Never breaks the page.
+  {%- endcomment -%}
+  <script>
+    (function () {
+      try {
+        fetch("/apps/pagepeak/404", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          credentials: "same-origin",
+          body: JSON.stringify({ path: location.pathname, referrer: document.referrer || null })
+        })
+          .then(function (r) { return r.ok ? r.json() : null; })
+          .then(function (answer) {
+            if (answer && typeof answer.redirect === "string" && answer.redirect !== location.pathname) location.replace(answer.redirect);
+          })
+          .catch(function () {});
+      } catch (e) {}
+    })();
+  </script>
+{%- endif -%}
+
 {% schema %}
 {
   "name": "PagePeak SEO",

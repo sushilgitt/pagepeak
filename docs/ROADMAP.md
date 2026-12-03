@@ -52,8 +52,8 @@ commit that finishes them.
 - [x] Product FAQs (AI draft + editor) → FAQPage JSON-LD
 
 ## Phase 5: Links & redirects
-- [ ] Broken links list, one-click redirects (`urlRedirectCreate`)
-- [ ] 404 monitor (embed beacon → app proxy), suggested targets, auto-redirect rules
+- [x] Broken links list, one-click redirects (`urlRedirectCreate`)
+- [x] 404 monitor (embed beacon → app proxy), suggested targets, auto-redirect rules
 
 ## Phase 6: Images & speed
 - [ ] Image compression (sharp) with backup to Files + restore; SEO file names

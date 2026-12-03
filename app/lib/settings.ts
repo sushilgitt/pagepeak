@@ -83,6 +83,12 @@ export type Settings = {
   brandKeywords: string;
   schema: SchemaSettings;
   llms: LlmsSettings;
+  redirects: {
+    /** Pro: turn a 404 with a close live match into a permanent redirect. */
+    auto404: boolean;
+    /** Where other 404 visitors go ("" = stay on the 404 page). Never made permanent. */
+    fallback: string;
+  };
   /** Dashboard checklist items the merchant dismissed. */
   dismissed: string[];
 };
@@ -137,6 +143,10 @@ export const DEFAULT_SETTINGS: Settings = {
     includePages: true,
     includeArticles: true,
     maxProducts: 200,
+  },
+  redirects: {
+    auto404: false,
+    fallback: "",
   },
   dismissed: [],
 };
