@@ -153,6 +153,7 @@ function engine(globals: Record<string, unknown> = {}): LiquidT {
   // Shopify-only filters, close enough for JSON-shape tests.
   liquid.registerFilter("image_url", (image: { src?: string } | string) => `//cdn.shopify.com/${typeof image === "string" ? image : image?.src}`);
   liquid.registerFilter("date", (value: string) => new Date(value).toISOString());
+  liquid.registerFilter("asset_url", (name: string) => `//cdn.shopify.com/extensions/pagepeak/${name}`);
   liquid.registerFilter("newline_to_br", (value: string) => String(value).replace(/\n/g, "<br>"));
   // {% schema %} blocks are theme metadata, not output.
   liquid.registerTag(
@@ -266,5 +267,20 @@ describe("pagepeak-seo.liquid embed", () => {
   });
   it("outputs the structured data through the snippet", async () => {
     expect(await embed("index")).toContain('"@type": "Organization"');
+  });
+});
+
+describe("speed in the embed", () => {
+  const render = async (speed: Record<string, unknown>, design_mode = false) =>
+    engine({ ...base, request: { ...base.request, design_mode } }).parseAndRender(
+      (await import("node:fs")).readFileSync(`${extension}blocks/pagepeak-seo.liquid`, "utf8"),
+      { template: { name: "index" }, app: { metafields: { pagepeak: { config: { value: { schema: {}, notFound: true, speed } } } } } },
+    );
+  it("loads the script with the plan's level, not in the theme editor", async () => {
+    const html = await render({ prefetch: true, preconnect: true, level: "boost" });
+    expect(html).toContain('src="//cdn.shopify.com/extensions/pagepeak/pagepeak-speed.js" data-level="boost" defer');
+    expect(html).toContain('rel="preconnect" href="https://cdn.shopify.com"');
+    expect(await render({ prefetch: true, preconnect: false, level: "boost" }, true)).not.toContain("pagepeak-speed.js");
+    expect(await render({ prefetch: false, preconnect: false, level: "max" })).not.toMatch(/pagepeak-speed|preconnect/);
   });
 });

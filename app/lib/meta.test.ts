@@ -102,6 +102,8 @@ describe("alt text", () => {
     alt: null,
     position: 0,
     variants: [] as string[],
+    mimeType: "image/jpeg",
+    fileSize: 1000,
   };
   it("names the variant, else the view number after the first image", () => {
     expect(templateAlt(image, DEFAULT_SETTINGS, "Acme")).toBe("Organic Tee");

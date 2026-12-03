@@ -33,6 +33,8 @@ export default function App() {
         <s-link href="/app/faq">FAQs</s-link>
         <s-link href="/app/llms">llms.txt</s-link>
         <s-link href="/app/links">Links & redirects</s-link>
+        <s-link href="/app/images">Images</s-link>
+        <s-link href="/app/speed">Speed</s-link>
         <s-link href="/app/settings">Settings</s-link>
         <s-link href="/app/plans">Plans</s-link>
       </s-app-nav>

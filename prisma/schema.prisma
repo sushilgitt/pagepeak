@@ -67,6 +67,8 @@ model Shop {
   audits Audit[]
   links  Link[]
   notFound NotFound[]
+  images   ImageBackup[]
+  speed    SpeedTest[]
 }
 
 enum JobStatus {
@@ -186,4 +188,50 @@ model NotFound {
   @@unique([shopId, path])
   @@index([shopId, lastSeen])
   @@index([shopId, autoAt])
+}
+
+/// One optimizer action on a product image. The untouched original is kept
+/// as a file in the merchant's own Shopify Files, so restore survives anything
+/// that happens to this database or server.
+model ImageBackup {
+  id           String   @id @default(cuid())
+  shopId       String
+  shop         Shop     @relation(fields: [shopId], references: [id], onDelete: Cascade)
+  productId    String
+  mediaId      String
+  /// The Shopify file holding the original; null on a skipped row.
+  backupFileId String?
+  backupUrl    String?
+  filename     String
+  bytesBefore  Int
+  bytesAfter   Int?
+  /// pending (backup made, replacing) | compressed | restored | skipped (nothing worth saving)
+  status       String   @default("compressed")
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  @@index([shopId, mediaId, createdAt])
+}
+
+/// A PageSpeed Insights run: Lighthouse lab metrics, plus Chrome field data when there is enough traffic.
+model SpeedTest {
+  id        String   @id @default(cuid())
+  shopId    String
+  shop      Shop     @relation(fields: [shopId], references: [id], onDelete: Cascade)
+  url       String
+  /// home | product | collection
+  page      String
+  /// mobile | desktop
+  strategy  String
+  score     Int?
+  lcpMs     Int?
+  cls       Float?
+  tbtMs     Int?
+  fcpMs     Int?
+  siMs      Int?
+  /// {lcpMs, inpMs, cls, category, origin} from the Chrome UX Report.
+  field     Json?
+  createdAt DateTime @default(now())
+
+  @@index([shopId, page, strategy, createdAt])
 }

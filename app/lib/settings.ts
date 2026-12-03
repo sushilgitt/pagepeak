@@ -1,7 +1,7 @@
 /**
  * Shop.settings, typed. Stored as JSON and read through readSettings(), which
  * fills in defaults so an older row never misses a newer option.
- * Later phases add their sections here (speed, images…).
+ * Later phases add their sections here.
  */
 
 export const BUSINESS_TYPES = [
@@ -89,6 +89,20 @@ export type Settings = {
     /** Where other 404 visitors go ("" = stay on the 404 page). Never made permanent. */
     fallback: string;
   };
+  images: {
+    /** light ≈ visually lossless, balanced = the usual web setting, strong = smallest files. */
+    quality: "light" | "balanced" | "strong";
+    /** Longest edge in px; larger originals are scaled down. 0 keeps the size. */
+    maxSize: number;
+    /** SEO file names, from the template placeholders. */
+    filenameTemplate: string;
+  };
+  speed: {
+    /** Load the next page early when a shopper is about to click (strength depends on plan). */
+    prefetch: boolean;
+    /** Open the connection to Shopify's CDN early. */
+    preconnect: boolean;
+  };
   /** Dashboard checklist items the merchant dismissed. */
   dismissed: string[];
 };
@@ -147,6 +161,15 @@ export const DEFAULT_SETTINGS: Settings = {
   redirects: {
     auto404: false,
     fallback: "",
+  },
+  images: {
+    quality: "balanced",
+    maxSize: 2048,
+    filenameTemplate: "{{title}} {{variant}}",
+  },
+  speed: {
+    prefetch: true,
+    preconnect: true,
   },
   dismissed: [],
 };

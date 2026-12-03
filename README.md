@@ -28,7 +28,7 @@ npm run dev            # shopify app dev: tunnel, migrations, dev server
 ```sh
 npm run typecheck
 npm test                                     # unit tests, no database
-npm run test:db                              # + database/end-to-end tests (needs db:up)
+npm run test:db                              # + database/end-to-end tests, one file at a time (needs db:up)
 npx shopify theme check --path extensions/pagepeak-seo
 ```
 
@@ -40,6 +40,7 @@ npx shopify theme check --path extensions/pagepeak-seo
 | `DATABASE_URL` | Postgres |
 | `PAGEPEAK_AI_KEY` | Anthropic API key (or `ANTHROPIC_API_KEY`) |
 | `PAGEPEAK_AI_MODEL`, `PAGEPEAK_AI_MODEL_BIG` | optional model overrides (default `claude-opus-5-5`) |
+| `PAGEPEAK_PSI_KEY` | optional Google API key for PageSpeed Insights (own quota; works without it) |
 | `PAGEPEAK_WORKERS` | parallel background jobs per process (default 3) |
 | `PAGEPEAK_WORKER=off` | web-only process (no job worker) |
 

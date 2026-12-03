@@ -8,6 +8,13 @@
   {%- render 'pagepeak-schema', s: pagepeak.schema -%}
 {%- endif -%}
 
+{%- if pagepeak.speed.preconnect -%}
+  <link rel="preconnect" href="https://cdn.shopify.com" crossorigin>
+{%- endif -%}
+{%- if pagepeak.speed.prefetch and request.design_mode == false -%}
+  <script src="{{ 'pagepeak-speed.js' | asset_url }}" data-level="{{ pagepeak.speed.level | escape }}" defer></script>
+{%- endif -%}
+
 {%- if pagepeak.notFound and template.name == '404' -%}
   {%- comment -%}
     Reports this 404 to PagePeak (app proxy). With auto-redirect on, the answer

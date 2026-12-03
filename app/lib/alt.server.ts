@@ -24,6 +24,9 @@ export interface ProductImage {
   position: number;
   /** Variant titles that use this image, e.g. "Red / M". */
   variants: string[];
+  mimeType: string | null;
+  /** Bytes of the original upload. */
+  fileSize: number | null;
 }
 
 /** Product ids → a products search query ("id:1 OR id:2"). */
@@ -40,7 +43,16 @@ export async function listProductImages(
     title: string;
     vendor: string;
     productType: string;
-    media: { nodes: { id: string; alt: string | null; mediaContentType: string; image?: { url: string } | null }[] };
+    media: {
+      nodes: {
+        id: string;
+        alt: string | null;
+        mediaContentType: string;
+        image?: { url: string } | null;
+        mimeType?: string | null;
+        originalSource?: { fileSize: number | null } | null;
+      }[];
+    };
     variants: { nodes: { title: string; media: { nodes: { id: string }[] } }[] };
   };
   const query = opts.productIds?.length
@@ -57,7 +69,7 @@ export async function listProductImages(
             nodes {
               id title vendor productType
               media(first: 50) {
-                nodes { id alt mediaContentType ... on MediaImage { image { url } } }
+                nodes { id alt mediaContentType ... on MediaImage { image { url } mimeType originalSource { fileSize } } }
               }
               variants(first: 100) { nodes { title media(first: 1) { nodes { id } } } }
             }
@@ -85,6 +97,8 @@ export async function listProductImages(
         variants: product.variants.nodes
           .filter((v) => v.title !== "Default Title" && v.media.nodes.some((m) => m.id === media.id))
           .map((v) => v.title),
+        mimeType: media.mimeType ?? null,
+        fileSize: media.originalSource?.fileSize ?? null,
       });
     });
   }

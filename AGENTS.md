@@ -28,6 +28,11 @@ in the commit that finishes them.
   rendering it with liquidjs (`storefront.test.ts`); check it with
   `npx shopify theme check --path extensions/pagepeak-seo`.
 - App proxy `/apps/pagepeak/*` → routes `proxy.*` (`authenticate.public.appProxy`).
+- Images: never replace a product image before its original is stored in the
+  merchant's Files and READY (`images.server.ts`); the integration test checks
+  the call order. Image jobs run one at a time per shop (`activeImageJob`).
+- DB tests run one file at a time: every file's job worker claims any
+  registered job type from the shared database.
 - Route components can't import from `*.server` modules (constants included);
   pass values through loader data.
 - Polaris form fields: use the wrappers in `components/fields.tsx` (React 18

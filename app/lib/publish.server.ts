@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 import type { Shop } from "@prisma/client";
 import prisma from "../db.server";
-import { hasFeature } from "./plans";
+import { PLANS, hasFeature } from "./plans";
 import { readSettings } from "./settings";
 import { assertNoUserErrors, gql, type AdminGraphql } from "./shop.server";
 
@@ -16,7 +16,7 @@ export const CONFIG_VERSION = 1;
 
 /** What the storefront gets: settings with paid parts switched off by plan. */
 export function storefrontConfig(shop: Pick<Shop, "plan" | "settings">) {
-  const { schema } = readSettings(shop.settings);
+  const { schema, speed } = readSettings(shop.settings);
   const rich = hasFeature(shop.plan, "richSchema");
   const business = schema.business;
   return {
@@ -38,6 +38,12 @@ export function storefrontConfig(shop: Pick<Shop, "plan" | "settings">) {
     // The embed reports 404s to the app proxy on every plan (the log is free;
     // automatic redirects are Pro and decided on the server).
     notFound: true,
+    speed: {
+      prefetch: speed.prefetch,
+      preconnect: speed.preconnect,
+      /** basic: on press · boost: on hover · max: prerender likely pages (Speculation Rules). */
+      level: PLANS[shop.plan].features.speed,
+    },
   };
 }
 

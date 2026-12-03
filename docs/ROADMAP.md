@@ -56,9 +56,9 @@ commit that finishes them.
 - [x] 404 monitor (embed beacon → app proxy), suggested targets, auto-redirect rules
 
 ## Phase 6: Images & speed
-- [ ] Image compression (sharp) with backup to Files + restore; SEO file names
-- [ ] Speed embed: instant-click prefetch, lazy images, preconnect (plan levels)
-- [ ] Core Web Vitals via PageSpeed Insights, before/after history
+- [x] Image compression (sharp) with backup to Files + restore; SEO file names
+- [x] Speed embed: prefetch on press / hover / prerender by plan level, preconnect (theme "lazy images" left out: a deferred script runs after the browser has already fetched them)
+- [x] Core Web Vitals via PageSpeed Insights, before/after history
 
 ## Phase 7: Content & growth
 - [ ] AI blog: keyword → outline → draft → publish, scheduling
