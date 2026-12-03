@@ -4,6 +4,9 @@
  * a new job type is one import line here.
  */
 import "./audit/audit.server";
+import "./meta.server";
+import "./alt.server";
+import "./auto.server";
 import { startWorker } from "./jobs.server";
 
 startWorker();

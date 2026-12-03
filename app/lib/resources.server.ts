@@ -71,6 +71,7 @@ export async function listProducts(admin: AdminGraphql, limit = Infinity, query?
     updatedAt: string;
     seo: { title: string | null; description: string | null };
     featuredMedia: { preview: { image: { url: string } | null } | null } | null;
+    priceRangeV2: { minVariantPrice: { amount: string; currencyCode: string } };
   };
   const nodes = await paginate<Node>(async (after, first) => {
     const data = await gql<{ products: { nodes: Node[]; pageInfo: PageInfo } }>(
@@ -82,6 +83,7 @@ export async function listProducts(admin: AdminGraphql, limit = Infinity, query?
               id title handle onlineStoreUrl descriptionHtml vendor productType updatedAt
               seo { title description }
               featuredMedia { preview { image { url } } }
+              priceRangeV2 { minVariantPrice { amount currencyCode } }
             }
             pageInfo { hasNextPage endCursor }
           }
@@ -101,7 +103,12 @@ export async function listProducts(admin: AdminGraphql, limit = Infinity, query?
     text: stripHtml(n.descriptionHtml),
     image: n.featuredMedia?.preview?.image?.url ?? null,
     updatedAt: n.updatedAt,
-    extra: { vendor: n.vendor, productType: n.productType },
+    extra: {
+      vendor: n.vendor,
+      productType: n.productType,
+      price: n.priceRangeV2.minVariantPrice.amount,
+      currency: n.priceRangeV2.minVariantPrice.currencyCode,
+    },
   }));
 }
 

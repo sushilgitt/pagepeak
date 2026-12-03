@@ -28,7 +28,7 @@ function fakeAdminResponse(query: string) {
   const page = (nodes: unknown[]) => ({ nodes, pageInfo: { hasNextPage: false, endCursor: null } });
   const seo = { title: null, description: null };
   if (query.includes("PagePeakProducts")) {
-    return { products: page(products.map((p) => ({ id: p.id, title: p.title, handle: p.handle, onlineStoreUrl: `${base}${p.path}`, descriptionHtml: "", vendor: "", productType: "", updatedAt: "", seo, featuredMedia: null }))) };
+    return { products: page(products.map((p) => ({ id: p.id, title: p.title, handle: p.handle, onlineStoreUrl: `${base}${p.path}`, descriptionHtml: "", vendor: "", productType: "", updatedAt: "", seo, featuredMedia: null, priceRangeV2: { minVariantPrice: { amount: "10.0", currencyCode: "USD" } } }))) };
   }
   if (query.includes("PagePeakCollections")) return { collections: page([]) };
   if (query.includes("PagePeakPages")) {

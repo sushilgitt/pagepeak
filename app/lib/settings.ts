@@ -44,7 +44,7 @@ export const DEFAULT_SETTINGS: Settings = {
     pageDescription: "{{description}}",
     articleTitle: "{{title}} | {{shop}} Blog",
     articleDescription: "{{description}}",
-    altText: "{{title}}{{variant}}",
+    altText: "{{title}} - {{variant}}",
   },
   autoMeta: false,
   autoAlt: false,
@@ -91,4 +91,11 @@ function deepAssign(base: unknown, patch: unknown): unknown {
   const out: Record<string, unknown> = { ...base };
   for (const [key, value] of Object.entries(patch)) out[key] = deepAssign(base[key], value);
   return out;
+}
+
+/** The language instruction for AI prompts. */
+export function languageRule(settings: Pick<Settings, "aiLanguage">) {
+  return settings.aiLanguage === "auto"
+    ? "Write in the same language as the item's own title and text."
+    : `Write in this language (ISO code): ${settings.aiLanguage}.`;
 }

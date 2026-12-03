@@ -1,20 +1,48 @@
-# Learn more about configuring your app at https://shopify.dev/docs/apps/tools/cli/configuration
+# https://shopify.dev/docs/apps/tools/cli/configuration
+# Note: `shopify app config link` rewrites this file from the Partner
+# dashboard. Check the webhooks below are still here before committing.
 
 client_id = "4e429c346ae83f3d04e369758285d3b8"
 name = "PagePeak"
 application_url = "https://example.com"
 embedded = true
 
-[access_scopes]
-# Learn more at https://shopify.dev/docs/apps/tools/cli/configuration#access_scopes
-scopes = "read_locales,read_themes,write_content,write_files,write_online_store_navigation,write_products,write_translations"
-
-[auth]
-redirect_urls = [ "https://example.com/api/auth" ]
-
-[webhooks]
-api_version = "2027-01"
-
 [build]
 include_config_on_deploy = true
 automatically_update_urls_on_dev = true
+
+[access_scopes]
+# write_products  - SEO title/description, image alt text, image compression
+# write_content   - pages, blogs and articles (audit, meta, AI blog)
+# write_online_store_navigation - URL redirects (broken links, 404s)
+# read_themes     - whether the app embed is switched on
+# write_files     - backups of original images, blog images
+# read_locales + write_translations - meta and alt text in every store language
+scopes = "read_locales,read_themes,write_content,write_files,write_online_store_navigation,write_products,write_translations"
+
+[auth]
+redirect_urls = [ "https://example.com/auth/callback" ]
+
+[webhooks]
+# Keep in step with apiVersion in app/shopify.server.ts.
+api_version = "2026-07"
+
+  [[webhooks.subscriptions]]
+  topics = [ "app/uninstalled" ]
+  uri = "/webhooks/app/uninstalled"
+
+  [[webhooks.subscriptions]]
+  topics = [ "app/scopes_update" ]
+  uri = "/webhooks/app/scopes_update"
+
+  [[webhooks.subscriptions]]
+  # Auto meta tags / alt text for new products (Settings → Automation).
+  topics = [ "products/create" ]
+  uri = "/webhooks/products"
+
+  [[webhooks.subscriptions]]
+  compliance_topics = [ "customers/data_request", "customers/redact", "shop/redact" ]
+  uri = "/webhooks/compliance"
+
+[pos]
+embedded = false

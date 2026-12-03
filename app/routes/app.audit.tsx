@@ -4,7 +4,7 @@ import { boundary } from "@shopify/shopify-app-react-router/server";
 import prisma from "../db.server";
 import { adminContext } from "../lib/context.server";
 import { AUDIT_JOB } from "../lib/audit/audit.server";
-import { RULES, topIssues, type Issue, type RuleId } from "../lib/audit/rules";
+import { RULES, topIssues, type FixArea, type Issue, type RuleId } from "../lib/audit/rules";
 import { activeJob, enqueueOnce, jobView, latestJob } from "../lib/jobs.server";
 import { usageFor } from "../lib/usage.server";
 import { JobProgress, ScoreRing } from "../components/JobProgress";
@@ -22,10 +22,29 @@ const THEME_HELP: Partial<Record<RuleId, string>> = {
   viewport_missing: 'Add <meta name="viewport" content="width=device-width,initial-scale=1"> to theme.liquid.',
   og_missing: "Add Open Graph tags (most themes have a meta-tags snippet) and set a social sharing image in theme settings.",
   schema_missing: "Structured data comes with PagePeak's theme app embed in an upcoming release.",
+  alt_missing: "Every product image needs alt text. Fill it in bulk with a template or AI. Theme images (banners, logos) are edited in the theme editor.",
   html_heavy: "Large pages are usually caused by many sections or apps injecting markup. Remove unused sections and apps.",
   thin_content: "Add helpful, original text: what it is, who it's for, materials, sizing, care, FAQs.",
   title_long: "Search results show about 60 characters. Shorten the SEO title, or check whether your theme appends the store name.",
 };
+
+/** PagePeak pages that fix an issue area; later phases add more. */
+const FIX_PAGES: Partial<Record<FixArea, { label: string; path: string }>> = {
+  meta: { label: "Fix meta tags", path: "/app/meta" },
+  alt: { label: "Fix alt text", path: "/app/alt" },
+};
+
+/** The fix link for one page: meta editor searched to the item, or the alt page. */
+function fixLink(area: FixArea | null, resourceType: string, title: string | null) {
+  const page = area ? FIX_PAGES[area] : undefined;
+  if (!page) return null;
+  if (area === "meta" && ["product", "collection", "page", "article"].includes(resourceType)) {
+    // Titles render as "Name | Store"; search by the name part.
+    const name = (title ?? "").split(/\s[|–—-]\s/)[0].trim().slice(0, 60);
+    return `${page.path}?type=${resourceType}${name ? `&q=${encodeURIComponent(name)}` : ""}`;
+  }
+  return page.path;
+}
 
 /** shopify://admin/... deep link to edit a resource; null for the home page. */
 function adminEditPath(resourceId: string | null): string | null {
@@ -197,9 +216,16 @@ export default function AuditPage() {
             </s-stack>
           </s-section>
 
-          {d.rule && THEME_HELP[d.rule] ? (
+          {d.rule && (THEME_HELP[d.rule] || FIX_PAGES[RULES[d.rule].fix as FixArea]) ? (
             <s-banner tone="info" heading={`How to fix: ${RULES[d.rule].label}`}>
-              {THEME_HELP[d.rule]}
+              <s-stack gap="small-200">
+                {THEME_HELP[d.rule] ? <s-paragraph>{THEME_HELP[d.rule]}</s-paragraph> : null}
+                {FIX_PAGES[RULES[d.rule].fix as FixArea] ? (
+                  <s-box>
+                    <s-button href={FIX_PAGES[RULES[d.rule].fix as FixArea]!.path}>{FIX_PAGES[RULES[d.rule].fix as FixArea]!.label}</s-button>
+                  </s-box>
+                ) : null}
+              </s-stack>
             </s-banner>
           ) : null}
 
@@ -231,6 +257,9 @@ export default function AuditPage() {
                   <s-table-body>
                     {d.rows.map((row) => {
                       const shown = row.issues.filter((i) => !d.rule || i.rule === d.rule);
+                      const fixes = [...new Set(shown.map((i) => RULES[i.rule]?.fix ?? null))]
+                        .map((area) => (area ? { area, href: fixLink(area, row.resourceType, row.title) } : null))
+                        .filter((f): f is { area: FixArea; href: string } => Boolean(f?.href));
                       return (
                         <s-table-row key={row.id}>
                           <s-table-cell>
@@ -239,11 +268,18 @@ export default function AuditPage() {
                                 {row.title || pathOf(row.url)}
                               </s-link>
                               <s-text color="subdued">{pathOf(row.url)}</s-text>
-                              {row.edit ? (
-                                <s-link href={row.edit} target="_top">
-                                  Edit in Shopify
-                                </s-link>
-                              ) : null}
+                              <s-stack direction="inline" gap="small-200">
+                                {fixes.map((f) => (
+                                  <s-link key={f.area} href={f.href}>
+                                    {FIX_PAGES[f.area]!.label}
+                                  </s-link>
+                                ))}
+                                {row.edit ? (
+                                  <s-link href={row.edit} target="_top">
+                                    Edit in Shopify
+                                  </s-link>
+                                ) : null}
+                              </s-stack>
                             </s-stack>
                           </s-table-cell>
                           <s-table-cell>{row.resourceType}</s-table-cell>

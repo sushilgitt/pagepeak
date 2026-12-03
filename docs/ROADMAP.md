@@ -38,11 +38,11 @@ commit that finishes them.
 - [ ] "Fix" buttons into PagePeak's own editors (arrive with phases 3–6)
 
 ## Phase 3: Meta tags & alt text
-- [ ] Resource listing (products, collections, pages, articles) with SEO fields
-- [ ] Meta editor: per-resource, bulk, templates with placeholders, live SERP preview
-- [ ] AI meta titles/descriptions (credits)
-- [ ] Image alt text: template + AI vision, bulk jobs
-- [ ] Auto-apply to new products (products/create webhook)
+- [x] Resource listing (products, collections, pages, articles) with SEO fields
+- [x] Meta editor: per-resource, bulk, templates with placeholders, live SERP preview
+- [x] AI meta titles/descriptions (credits)
+- [x] Image alt text: template + AI vision, bulk jobs
+- [x] Auto-apply to new products (products/create webhook)
 
 ## Phase 4: Storefront: structured data, llms.txt, FAQs
 - [ ] Theme app extension (app embed) reading `app.metafields.pagepeak.config`
