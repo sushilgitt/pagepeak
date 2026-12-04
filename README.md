@@ -62,6 +62,8 @@ Production runs from `deploy/docker-compose.prod.yml`: Postgres, the app
 sh deploy/install.sh   # installs Docker if needed, builds, starts, waits for HTTPS
 ```
 
+Check the server with `https://<APP_HOST>/healthz` (database connected?) or, on the server, `sh /opt/pagepeak/deploy/check.sh`.
+
 Run it again to update. App config, webhooks, the app proxy and the theme
 extension go to Shopify with `npm run deploy`; check `application_url` in
 `shopify.app.toml` is the production host first (`npm run dev` repoints it to

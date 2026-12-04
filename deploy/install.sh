@@ -25,7 +25,7 @@ docker image prune -f >/dev/null
 echo
 echo "Waiting for the app..."
 for i in $(seq 1 60); do
-  if curl -fsS -o /dev/null "https://$(grep '^APP_HOST=' .env | cut -d= -f2)/"; then echo "Live: https://$(grep '^APP_HOST=' .env | cut -d= -f2)"; exit 0; fi
+  if curl -fsS -o /dev/null "https://$(grep '^APP_HOST=' .env | cut -d= -f2)/healthz"; then echo "Live: https://$(grep '^APP_HOST=' .env | cut -d= -f2)"; exit 0; fi
   sleep 5
 done
 echo "Not answering yet. Logs: docker compose -f deploy/docker-compose.prod.yml logs --tail=100 app caddy"
