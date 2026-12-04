@@ -8,7 +8,6 @@ application_url = "https://pagepeak.77-216-167-173.sslip.io"
 embedded = true
 
 [build]
-include_config_on_deploy = true
 automatically_update_urls_on_dev = true
 
 [access_scopes]

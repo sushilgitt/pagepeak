@@ -42,7 +42,8 @@
           "@type": "SearchAction",
           "target": {
             "@type": "EntryPoint",
-            "urlTemplate": {{ base | append: routes.search_url | append: '?q={search_term_string}' | json }}
+            {%- capture pagepeak_search_template %}{{ base }}{{ routes.search_url }}?q={search_term_string}{% endcapture -%}
+            "urlTemplate": {{ pagepeak_search_template | json }}
           },
           "query-input": "required name=search_term_string"
         }

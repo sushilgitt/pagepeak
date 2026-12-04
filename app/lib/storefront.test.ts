@@ -205,6 +205,12 @@ describe("pagepeak-schema.liquid", () => {
     expect(items[0]).toMatchObject({ name: 'Acme "Quotes" & Co', logo: "https://cdn.shopify.com/logo.png", sameAs: ["https://instagram.com/acme"] });
   });
 
+  it("WebSite search action keeps the {search_term_string} placeholder", async () => {
+    const [, website] = await jsonLd({});
+    const target = (website.potentialAction as { target: { urlTemplate: string } }).target;
+    expect(target.urlTemplate).toMatch(/\/search\?q=\{search_term_string\}$/);
+  });
+
   it("product page: Product with offers, GTIN and rating; breadcrumbs; FAQ", async () => {
     const items = await jsonLd({ request: { ...base.request, page_type: "product" }, product, collection: { title: "Shirts", url: "/collections/shirts" } });
     expect(items.map((i) => i["@type"])).toEqual(["Product", "BreadcrumbList", "FAQPage"]);
@@ -305,5 +311,19 @@ describe("noindex in the embed", () => {
     expect(await render({ template: { name: "product" } })).not.toContain("noindex");
     expect(await render({ template: { name: "blog" }, current_tags: [] })).not.toContain("noindex");
     expect(await render({ template: { name: "search" } }, { search: false, filteredCollections: true, blogTags: true })).not.toContain("noindex");
+  });
+});
+
+describe("Liquid that Shopify's parser accepts", () => {
+  // Shopify ends an output tag at the first "}}"-looking brace even inside a
+  // quoted string; liquidjs and theme check don't, so catch it here.
+  it("has no braces inside quoted strings in output tags", async () => {
+    const fs = await import("node:fs");
+    const files = ["blocks", "snippets"].flatMap((dir) => fs.readdirSync(`${extension}${dir}`).map((f) => `${extension}${dir}/${f}`));
+    for (const file of files) {
+      const outputs = fs.readFileSync(file, "utf8").match(/\{\{[\s\S]*?\}\}/g) ?? [];
+      const bad = outputs.filter((tag) => /'[^']*[{}][^']*'|"[^"]*[{}][^"]*"/.test(tag.slice(2, -2)));
+      expect(bad, file).toEqual([]);
+    }
   });
 });
