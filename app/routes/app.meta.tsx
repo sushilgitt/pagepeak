@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import type { ActionFunctionArgs, HeadersFunction, LoaderFunctionArgs } from "react-router";
 import { Form, useFetcher, useLoaderData, useSearchParams } from "react-router";
 import { boundary } from "@shopify/shopify-app-react-router/server";
+import { AI_UNAVAILABLE } from "../lib/messages";
 import { adminContext, jsonBody } from "../lib/context.server";
 import { AiError, aiConfigured } from "../lib/ai.server";
 import { activeJob, enqueue, jobView } from "../lib/jobs.server";
@@ -96,7 +97,7 @@ export const action = async ({ request }: ActionFunctionArgs) => {
       overwrite: Boolean(body.overwrite),
     };
     if (!payload.fields.length) return { ok: false as const, message: "Choose title, description or both." };
-    if (payload.mode === "ai" && !aiConfigured()) return { ok: false as const, message: "AI isn't configured on the server." };
+    if (payload.mode === "ai" && !aiConfigured()) return { ok: false as const, message: AI_UNAVAILABLE };
     const job = await enqueue(shop.id, META_JOB, payload);
     return { ok: true as const, job: jobView(job) };
   }

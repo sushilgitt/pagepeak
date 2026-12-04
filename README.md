@@ -41,9 +41,15 @@ npx shopify theme check --path extensions/pagepeak-seo
 | `PAGEPEAK_AI_KEY` | Anthropic API key (or `ANTHROPIC_API_KEY`) |
 | `PAGEPEAK_AI_MODEL`, `PAGEPEAK_AI_MODEL_BIG` | optional model overrides (default `claude-opus-5-5`) |
 | `PAGEPEAK_GOOGLE_CLIENT_ID` / `PAGEPEAK_GOOGLE_CLIENT_SECRET` | Google OAuth client ("Web application") for Search Console; authorized redirect URI `{SHOPIFY_APP_URL}/google/callback`, Search Console API enabled. Without it the Rankings page explains the setup |
+| `PAGEPEAK_SUPPORT_EMAIL` / `PAGEPEAK_COMPANY` | support contact and operator name shown in the privacy policy (`/privacy`) |
 | `PAGEPEAK_PSI_KEY` | optional Google API key for PageSpeed Insights (own quota; works without it) |
 | `PAGEPEAK_WORKERS` | parallel background jobs per process (default 3) |
 | `PAGEPEAK_WORKER=off` | web-only process (no job worker) |
+
+## Launch
+
+`docs/LAUNCH.md` covers pricing plans in the Partner Dashboard, the listing
+(`docs/LISTING.md`), the App Store self-review and Built for Shopify.
 
 ## Deploy
 

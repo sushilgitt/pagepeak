@@ -28,7 +28,8 @@ function planLines(def: PlanDef): string[] {
     ...(f.llmsTxt ? ["llms.txt for AI search"] : []),
     ...(f.autoRedirect ? ["Automatic 404 redirects"] : []),
     `Speed: ${{ basic: "basic", boost: "boost", max: "max" }[f.speed]}`,
-    ...(f.rankTracking ? [`Rank tracking: ${f.rankTracking} keywords`] : []),
+    "AI blog articles, AI visibility checks and translations (with AI credits)",
+    f.rankTracking ? `Search Console rank tracking: ${f.rankTracking} keywords` : "Search Console top searches",
     ...(f.competitors ? ["Competitor analysis"] : []),
     ...(f.internalLinks ? ["AI internal linking"] : []),
   ];

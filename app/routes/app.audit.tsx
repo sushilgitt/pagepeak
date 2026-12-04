@@ -16,11 +16,11 @@ const TYPES = ["home", "product", "collection", "page", "article"] as const;
 const THEME_HELP: Partial<Record<RuleId, string>> = {
   h1_missing:
     "The theme template doesn't output an H1 here. In the theme editor, set the page or product title to Heading 1, or ask your theme developer.",
-  h1_multiple: "Usually the logo or a section heading is also an H1. Change the extra ones to H2 in the theme editor or code.",
-  canonical_missing: 'Add <link rel="canonical" href="{{ canonical_url }}"> to theme.liquid. Most themes already include it.',
-  lang_missing: 'Set lang="{{ request.locale.iso_code }}" on the <html> tag in theme.liquid.',
-  viewport_missing: 'Add <meta name="viewport" content="width=device-width,initial-scale=1"> to theme.liquid.',
-  og_missing: "Add Open Graph tags (most themes have a meta-tags snippet) and set a social sharing image in theme settings.",
+  h1_multiple: "Usually the logo or a section heading is also an H1. Many themes let you pick the heading size in the theme editor; otherwise ask your theme developer.",
+  canonical_missing: "Your theme doesn't output a canonical tag. Every Shopify Theme Store theme includes one: update your theme or ask its developer.",
+  lang_missing: "Your theme doesn't declare the page language. Theme Store themes do this: update your theme or ask its developer.",
+  viewport_missing: "Your theme isn't set up for mobile screens. Theme Store themes are: update your theme or ask its developer.",
+  og_missing: "Set a social sharing image in your theme settings (Theme settings → Social media). If the tags are still missing, update your theme or ask its developer.",
   schema_missing: "Switch on the PagePeak SEO app embed in your theme and choose which structured data to add.",
   schema_invalid: "Usually a theme or another app outputs broken JSON-LD. Check the page in Google's Rich Results Test; PagePeak's own data comes from its app embed.",
   alt_missing: "Every product image needs alt text. Fill it in bulk with a template or AI. Theme images (banners, logos) are edited in the theme editor.",

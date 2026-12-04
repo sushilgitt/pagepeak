@@ -37,6 +37,9 @@ in the commit that finishes them.
   may only link to store paths PagePeak offered the model.
 - Google tokens are encrypted (`google.server.ts`); the OAuth `state` is
   signed and single-use per shop (`GoogleConnection.pendingNonce`).
+- New kinds of stored data must be added to the privacy policy
+  (`routes/privacy.tsx`). Merchant-facing text never names env variables
+  (`lib/messages.ts`) or tells merchants to edit theme code (App Store 5.1.1).
 - DB tests run one file at a time: every file's job worker claims any
   registered job type from the shared database.
 - Route components can't import from `*.server` modules (constants included);

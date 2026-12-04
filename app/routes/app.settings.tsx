@@ -45,6 +45,7 @@ const SAMPLE = {
 export const loader = async ({ request }: LoaderFunctionArgs) => {
   const { shop, settings } = await adminContext(request);
   return {
+    privacyUrl: `${(process.env.SHOPIFY_APP_URL ?? "").replace(/\/$/, "")}/privacy`,
     shopName: shop.name ?? shop.domain,
     // Never send the password back; only whether one is set.
     hasPassword: Boolean(settings.storefrontPassword),
@@ -186,7 +187,7 @@ export default function Settings() {
               { value: "template", label: "Templates (free)" },
               { value: "ai", label: "AI (uses credits; falls back to templates when they run out)" },
             ]}
-            details={autoMode === "ai" && !data.aiReady ? "AI isn't configured on the server, so templates will be used." : undefined}
+            details={autoMode === "ai" && !data.aiReady ? "AI writing isn't available right now, so templates will be used." : undefined}
           />
         </s-stack>
       </s-section>
@@ -205,6 +206,16 @@ export default function Settings() {
             rows={3}
           />
         </s-stack>
+      </s-section>
+
+      <s-section heading="Privacy">
+        <s-paragraph>
+          PagePeak doesn't access your customers or orders. Read what it stores and how to have it deleted in the{" "}
+          <s-link href={data.privacyUrl} target="_blank">
+            privacy policy
+          </s-link>
+          .
+        </s-paragraph>
       </s-section>
     </s-page>
   );

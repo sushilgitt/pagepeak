@@ -16,6 +16,9 @@ export default function Landing() {
         Audit every page the way search engines and AI assistants see it, then fix meta tags, alt text, structured data,
         broken links and speed from one place. Install PagePeak from the Shopify App Store and open it from your Shopify admin.
       </p>
+      <p style={{ marginTop: 48, fontSize: 14 }}>
+        <a href="/privacy">Privacy policy</a>
+      </p>
     </main>
   );
 }

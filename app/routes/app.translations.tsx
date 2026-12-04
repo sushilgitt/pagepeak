@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import type { ActionFunctionArgs, HeadersFunction, LoaderFunctionArgs } from "react-router";
 import { useFetcher, useLoaderData } from "react-router";
 import { boundary } from "@shopify/shopify-app-react-router/server";
+import { AI_UNAVAILABLE } from "../lib/messages";
 import { aiConfigured } from "../lib/ai.server";
 import { adminContext, jsonBody } from "../lib/context.server";
 import { activeJob, enqueue, jobView, latestJob } from "../lib/jobs.server";
@@ -18,6 +19,7 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
   const left = usage.left("ai");
   return {
     aiReady: aiConfigured(),
+    aiNotice: AI_UNAVAILABLE,
     primary: locales.find((l) => l.primary)?.name ?? null,
     locales: locales.filter((l) => !l.primary).map((l) => ({ locale: l.locale, name: l.name, published: l.published })),
     job: jobView(job),
@@ -67,7 +69,7 @@ export default function Translations() {
 
   return (
     <s-page heading="Translations">
-      {!d.aiReady ? <s-banner tone="warning">AI isn't set up on this server (PAGEPEAK_AI_KEY), so translations can't run yet.</s-banner> : null}
+      {!d.aiReady ? <s-banner tone="warning">{d.aiNotice}</s-banner> : null}
       {fetcher.data && !fetcher.data.ok ? <s-banner tone="critical">{fetcher.data.message}</s-banner> : null}
       <JobProgress job={job} label="Translation" />
       {d.last && !running ? (

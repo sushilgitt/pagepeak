@@ -198,3 +198,16 @@ describe("translations", () => {
     expect(languageName("fr")).toBe("French");
   });
 });
+
+describe("theme editor deep links", async () => {
+  process.env.SHOPIFY_API_KEY = "abc123";
+  const { blockLink, embedLink } = await import("./publish.server");
+  it("adds the FAQ block to the product template's main section", () => {
+    const url = new URL(blockLink("acme-store.myshopify.com", "faq"));
+    expect(url.origin + url.pathname).toBe("https://admin.shopify.com/store/acme-store/themes/current/editor");
+    expect(Object.fromEntries(url.searchParams)).toEqual({ template: "product", addAppBlockId: "abc123/faq", target: "mainSection" });
+  });
+  it("switches on the app embed", () => {
+    expect(embedLink("acme-store.myshopify.com")).toBe("https://admin.shopify.com/store/acme-store/themes/current/editor?context=apps&activateAppId=abc123/pagepeak-seo");
+  });
+});

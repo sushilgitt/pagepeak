@@ -177,11 +177,26 @@ export function notFoundPath(raw: string): string | null {
   return path;
 }
 
+/**
+ * Where a broken link was clicked: the referring page without its query string
+ * or fragment, which on other sites can carry search terms or personal tokens.
+ */
+export function referrerPage(referrer: string | null | undefined): string | null {
+  if (!referrer) return null;
+  try {
+    const url = new URL(referrer);
+    if (url.protocol !== "https:" && url.protocol !== "http:") return null;
+    return `${url.origin}${url.pathname}`.slice(0, 500);
+  } catch {
+    return null;
+  }
+}
+
 /** Records a 404 from the storefront; keeps the log at NOT_FOUND_MAX rows. */
 export async function recordNotFound(shopId: string, rawPath: string, referrer: string | null): Promise<NotFound | null> {
   const path = notFoundPath(rawPath);
   if (!path) return null;
-  const ref = referrer?.slice(0, 500) || null;
+  const ref = referrerPage(referrer);
   const row = await prisma.notFound.upsert({
     where: { shopId_path: { shopId, path } },
     create: { shopId, path, referrer: ref },

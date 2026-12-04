@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import type { ActionFunctionArgs, HeadersFunction, LoaderFunctionArgs } from "react-router";
 import { useFetcher, useLoaderData, useRevalidator } from "react-router";
 import { boundary } from "@shopify/shopify-app-react-router/server";
+import { GOOGLE_UNAVAILABLE } from "../lib/messages";
 import prisma from "../db.server";
 import { adminContext, jsonBody } from "../lib/context.server";
 import { GoogleError, authUrl, disconnect, googleConfigured, listSites, redirectUri, type Site } from "../lib/google.server";
@@ -66,7 +67,7 @@ type Body =
 export const action = async ({ request }: ActionFunctionArgs) => {
   const { shop } = await adminContext(request);
   const body = await jsonBody<Body>(request);
-  if (!googleConfigured()) return { ok: false as const, message: "Search Console isn't set up on this server." };
+  if (!googleConfigured()) return { ok: false as const, message: GOOGLE_UNAVAILABLE };
   try {
     switch (body.intent) {
       case "connect":
@@ -180,10 +181,7 @@ export default function Rankings() {
 
       <s-section heading="Google Search Console">
         {!d.configured ? (
-          <s-paragraph>
-            Search Console isn't set up on this server yet. The app owner needs a Google OAuth client (PAGEPEAK_GOOGLE_CLIENT_ID and
-            PAGEPEAK_GOOGLE_CLIENT_SECRET).
-          </s-paragraph>
+          <s-paragraph>{GOOGLE_UNAVAILABLE}</s-paragraph>
         ) : !d.connected ? (
           <s-stack gap="base">
             <s-paragraph>

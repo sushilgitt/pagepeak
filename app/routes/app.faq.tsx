@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import type { ActionFunctionArgs, HeadersFunction, LoaderFunctionArgs } from "react-router";
 import { Form, useFetcher, useLoaderData, useSearchParams } from "react-router";
 import { boundary } from "@shopify/shopify-app-react-router/server";
+import { blockLink } from "../lib/publish.server";
 import { adminContext, jsonBody } from "../lib/context.server";
 import { AiError, aiConfigured } from "../lib/ai.server";
 import { FAQ_MAX, generateFaqs, readFaqs, saveFaqs, type Faq } from "../lib/faq.server";
@@ -30,6 +31,7 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
     id ? getResources(admin, [id]).then(async ([r]) => (r ? { id: r.id, title: r.title, faqs: await readFaqs(admin, r.id) } : null)) : null,
   ]);
   return {
+    faqBlockUrl: blockLink(shop.domain, "faq"),
     type,
     q,
     items: items.map((r) => ({ id: r.id, title: r.title })),
@@ -90,6 +92,20 @@ export default function Faqs() {
           Answer the questions shoppers ask about a product or page. FAQs show on your store through the "FAQ (PagePeak)"
           theme block, and as FAQ structured data that search engines and AI assistants read.
         </s-paragraph>
+        <s-banner tone="info" heading="Show FAQs on your product pages">
+          <s-stack gap="small-200">
+            <s-paragraph>
+              Add the "FAQ (PagePeak)" block once and every product shows its own FAQs. The button opens the theme editor with the
+              block added to your product page's main section. Drag it where you want it (below the description works well), then
+              click Save. Products without FAQs show nothing. For pages, add the block to the page template the same way.
+            </s-paragraph>
+            <s-box>
+              <s-button href={d.faqBlockUrl} target="_blank">
+                Add FAQ block to product pages
+              </s-button>
+            </s-box>
+          </s-stack>
+        </s-banner>
         {!d.schemaOn ? (
           <s-banner tone="info">
             FAQ structured data is off: it's included in the Pro plan and switched on under{" "}

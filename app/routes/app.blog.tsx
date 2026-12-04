@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import type { ActionFunctionArgs, HeadersFunction, LoaderFunctionArgs } from "react-router";
 import { useFetcher, useLoaderData, useNavigate } from "react-router";
 import { boundary } from "@shopify/shopify-app-react-router/server";
+import { AI_UNAVAILABLE } from "../lib/messages";
 import prisma from "../db.server";
 import { AiError, aiConfigured } from "../lib/ai.server";
 import { PRODUCTS_MAX, formatOutline, parseLocalDateTime, parseOutline, wordCount, type DraftStatus, type OutlineSection } from "../lib/blog";
@@ -35,6 +36,7 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
   const left = usage.left("ai");
   return {
     aiReady: aiConfigured(),
+    aiNotice: AI_UNAVAILABLE,
     creditsLeft: Number.isFinite(left) ? left : null,
     cost: { outline: AI_COST.outline, article: AI_COST.article },
     keyword: params.get("keyword") ?? "",
@@ -200,7 +202,7 @@ function List({ d }: { d: Data }) {
 
   return (
     <s-page heading="Blog">
-      {!d.aiReady ? <s-banner tone="warning">AI isn't set up on this server (PAGEPEAK_AI_KEY), so articles can't be written yet.</s-banner> : null}
+      {!d.aiReady ? <s-banner tone="warning">{d.aiNotice}</s-banner> : null}
       {error ? <s-banner tone="critical">{error}</s-banner> : null}
 
       <s-section heading="New article">

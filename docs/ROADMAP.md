@@ -67,5 +67,5 @@ commit that finishes them.
 - [x] Translations for meta/alt; robots/noindex controls
 
 ## Phase 8: Launch
-- [ ] Partner-dashboard managed pricing plans (handles `pro`, `premium`)
-- [ ] Onboarding, privacy policy, App Store listing, Built for Shopify checks
+- [ ] Partner-dashboard managed pricing plans (handles `pro`, `premium`): code ready; create the plans by hand, docs/LAUNCH.md §2
+- [x] Onboarding, privacy policy, App Store listing, Built for Shopify checks

@@ -146,3 +146,10 @@ export function embedLink(shopDomain: string) {
   const store = shopDomain.replace(/\.myshopify\.com$/, "");
   return `https://admin.shopify.com/store/${store}/themes/current/editor?context=apps&activateAppId=${process.env.SHOPIFY_API_KEY ?? ""}/${EMBED_HANDLE}`;
 }
+
+/** Opens the theme editor on a template with one of our app blocks added to its main section, ready to place and save. */
+export function blockLink(shopDomain: string, block: "faq", template = "product") {
+  const store = shopDomain.replace(/\.myshopify\.com$/, "");
+  const query = new URLSearchParams({ template, addAppBlockId: `${process.env.SHOPIFY_API_KEY ?? ""}/${block}`, target: "mainSection" });
+  return `https://admin.shopify.com/store/${store}/themes/current/editor?${query}`;
+}

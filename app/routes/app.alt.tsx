@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import type { ActionFunctionArgs, HeadersFunction, LoaderFunctionArgs } from "react-router";
 import { Form, useFetcher, useLoaderData, useSearchParams } from "react-router";
 import { boundary } from "@shopify/shopify-app-react-router/server";
+import { AI_UNAVAILABLE } from "../lib/messages";
 import { adminContext, jsonBody } from "../lib/context.server";
 import { AiError, aiConfigured } from "../lib/ai.server";
 import { ALT_JOB, listProductImages, saveAlt, suggestAlt, templateAlt, type BulkAltPayload } from "../lib/alt.server";
@@ -76,7 +77,7 @@ export const action = async ({ request }: ActionFunctionArgs) => {
   if (body.intent === "bulk") {
     if (!hasFeature(shop.plan, "bulkMeta")) return { ok: false as const, message: "Bulk alt text is included in the Pro plan and up." };
     if (await activeJob(shop.id, ALT_JOB)) return { ok: false as const, message: "A bulk update is already running." };
-    if (body.mode === "ai" && !aiConfigured()) return { ok: false as const, message: "AI isn't configured on the server." };
+    if (body.mode === "ai" && !aiConfigured()) return { ok: false as const, message: AI_UNAVAILABLE };
     const payload: BulkAltPayload = {
       mode: body.mode === "ai" ? "ai" : "template",
       overwrite: Boolean(body.overwrite),

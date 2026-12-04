@@ -147,8 +147,7 @@ export default function Indexing() {
           <s-link href={d.robotsUrl} target="_blank">
             View yours
           </s-link>
-          . Changing it needs a robots.txt.liquid template in your theme (Online Store → Themes → Edit code). Apps can't edit it, and
-          the noindex options above cover the usual reasons to.
+          . PagePeak doesn't change robots.txt: the noindex options above cover the usual reasons to, without touching your theme.
         </s-paragraph>
       </s-section>
     </s-page>

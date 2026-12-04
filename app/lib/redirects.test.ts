@@ -52,3 +52,14 @@ describe("matching a dead URL to a live page", () => {
     expect(bestMatch("/products/2023", live)).toBeNull();
   });
 });
+
+describe("referrerPage", async () => {
+  const { referrerPage } = await import("./redirects.server");
+  it("keeps the page, drops queries, fragments and non-web values", () => {
+    expect(referrerPage("https://www.google.com/search?q=jane+doe+address&token=abc#x")).toBe("https://www.google.com/search");
+    expect(referrerPage("https://acme.com/collections/sale")).toBe("https://acme.com/collections/sale");
+    expect(referrerPage("android-app://com.google")).toBeNull();
+    expect(referrerPage("not a url")).toBeNull();
+    expect(referrerPage(null)).toBeNull();
+  });
+});

@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import type { ActionFunctionArgs, HeadersFunction, LoaderFunctionArgs } from "react-router";
 import { useFetcher, useLoaderData } from "react-router";
 import { boundary } from "@shopify/shopify-app-react-router/server";
+import { AI_UNAVAILABLE } from "../lib/messages";
 import { AiError, aiConfigured } from "../lib/ai.server";
 import { adminContext, jsonBody, saveSettings } from "../lib/context.server";
 import { activeJob, enqueue, jobView } from "../lib/jobs.server";
@@ -18,6 +19,7 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
   const left = usage.left("ai");
   return {
     aiReady: aiConfigured(),
+    aiNotice: AI_UNAVAILABLE,
     prompts,
     report,
     job: jobView(job),
@@ -73,7 +75,7 @@ export default function Visibility() {
 
   return (
     <s-page heading="AI visibility">
-      {!d.aiReady ? <s-banner tone="warning">AI isn't set up on this server (PAGEPEAK_AI_KEY), so checks can't run yet.</s-banner> : null}
+      {!d.aiReady ? <s-banner tone="warning">{d.aiNotice}</s-banner> : null}
       {fetcher.data && !fetcher.data.ok ? <s-banner tone="critical">{fetcher.data.message}</s-banner> : null}
       <JobProgress job={job} label="Visibility check" />
 
