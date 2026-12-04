@@ -103,6 +103,24 @@ export type Settings = {
     /** Open the connection to Shopify's CDN early. */
     preconnect: boolean;
   };
+  blog: {
+    /** Blog articles are published to; "" = the store's first blog. */
+    blogId: string;
+    /** Shown as the article author; "" = the store name. */
+    author: string;
+    /** Words per article, roughly. */
+    length: number;
+  };
+  /** Shopper questions to ask an AI assistant with web search. */
+  visibility: { prompts: string[] };
+  /** <meta name="robots" content="noindex, follow"> on low-value page types. */
+  indexing: {
+    search: boolean;
+    /** Collection pages narrowed by a filter, tag or sort order. */
+    filteredCollections: boolean;
+    /** Blog pages filtered by a tag. */
+    blogTags: boolean;
+  };
   /** Dashboard checklist items the merchant dismissed. */
   dismissed: string[];
 };
@@ -171,6 +189,9 @@ export const DEFAULT_SETTINGS: Settings = {
     prefetch: true,
     preconnect: true,
   },
+  blog: { blogId: "", author: "", length: 1200 },
+  visibility: { prompts: [] },
+  indexing: { search: true, filteredCollections: true, blogTags: false },
   dismissed: [],
 };
 

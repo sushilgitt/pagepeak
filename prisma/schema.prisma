@@ -62,13 +62,18 @@ model Shop {
   installedAt   DateTime  @default(now())
   uninstalledAt DateTime?
 
-  jobs   Job[]
-  usage  Usage[]
-  audits Audit[]
-  links  Link[]
-  notFound NotFound[]
-  images   ImageBackup[]
-  speed    SpeedTest[]
+  jobs        Job[]
+  usage       Usage[]
+  audits      Audit[]
+  links       Link[]
+  notFound    NotFound[]
+  images      ImageBackup[]
+  speed       SpeedTest[]
+  articles    ArticleDraft[]
+  google      GoogleConnection?
+  keywords    Keyword[]
+  competitors Competitor[]
+  visibility  VisibilityCheck[]
 }
 
 enum JobStatus {
@@ -170,18 +175,18 @@ model Link {
 
 /// 404s reported by the storefront embed, one row per path.
 model NotFound {
-  id         String   @id @default(cuid())
+  id         String    @id @default(cuid())
   shopId     String
-  shop       Shop     @relation(fields: [shopId], references: [id], onDelete: Cascade)
+  shop       Shop      @relation(fields: [shopId], references: [id], onDelete: Cascade)
   path       String
   referrer   String?
-  hits       Int      @default(1)
-  firstSeen  DateTime @default(now())
-  lastSeen   DateTime @default(now())
+  hits       Int       @default(1)
+  firstSeen  DateTime  @default(now())
+  lastSeen   DateTime  @default(now())
   /// Where it now redirects (by PagePeak), or null while unresolved.
   redirectTo String?
   /// The merchant chose to leave it as a 404.
-  ignored    Boolean  @default(false)
+  ignored    Boolean   @default(false)
   /// Set when PagePeak created the redirect automatically.
   autoAt     DateTime?
 
@@ -234,4 +239,105 @@ model SpeedTest {
   createdAt DateTime @default(now())
 
   @@index([shopId, page, strategy, createdAt])
+}
+
+/// An AI blog post from keyword to published article.
+model ArticleDraft {
+  id              String    @id @default(cuid())
+  shopId          String
+  shop            Shop      @relation(fields: [shopId], references: [id], onDelete: Cascade)
+  keyword         String
+  title           String
+  /// [{ heading, points[] }]
+  outline         Json?
+  /// Product ids the article should feature and link to.
+  productIds      String[]
+  bodyHtml        String?
+  excerpt         String?
+  tags            String[]
+  metaTitle       String?
+  metaDescription String?
+  /// outlined | writing | draft | published | failed
+  status          String    @default("outlined")
+  error           String?
+  articleId       String?
+  articleUrl      String?
+  publishAt       DateTime?
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  @@index([shopId, updatedAt])
+}
+
+/// Google Search Console access for one shop. The refresh token is encrypted.
+model GoogleConnection {
+  id           String    @id @default(cuid())
+  shopId       String    @unique
+  shop         Shop      @relation(fields: [shopId], references: [id], onDelete: Cascade)
+  email        String?
+  refreshToken String?
+  /// Search Console property, e.g. "sc-domain:example.com" or "https://example.com/".
+  siteUrl      String?
+  /// One-time value binding an OAuth round trip to this shop.
+  pendingNonce String?
+  connectedAt  DateTime?
+  lastSyncAt   DateTime?
+  error        String?
+  updatedAt    DateTime  @updatedAt
+}
+
+model Keyword {
+  id        String         @id @default(cuid())
+  shopId    String
+  shop      Shop           @relation(fields: [shopId], references: [id], onDelete: Cascade)
+  keyword   String
+  createdAt DateTime       @default(now())
+  ranks     RankSnapshot[]
+
+  @@unique([shopId, keyword])
+}
+
+/// One day of Search Console data for a tracked keyword.
+model RankSnapshot {
+  id          String   @id @default(cuid())
+  keywordId   String
+  keyword     Keyword  @relation(fields: [keywordId], references: [id], onDelete: Cascade)
+  date        DateTime @db.Date
+  position    Float
+  clicks      Int
+  impressions Int
+
+  @@unique([keywordId, date])
+}
+
+model Competitor {
+  id         String    @id @default(cuid())
+  shopId     String
+  shop       Shop      @relation(fields: [shopId], references: [id], onDelete: Cascade)
+  domain     String
+  /// { facts, insights }
+  analysis   Json?
+  analyzedAt DateTime?
+  error      String?
+  createdAt  DateTime  @default(now())
+
+  @@unique([shopId, domain])
+}
+
+/// "Does an AI assistant with web search recommend this store?" One prompt, one answer.
+model VisibilityCheck {
+  id        String   @id @default(cuid())
+  shopId    String
+  shop      Shop     @relation(fields: [shopId], references: [id], onDelete: Cascade)
+  prompt    String
+  engine    String
+  mentioned Boolean
+  /// link | name
+  matchedBy String?
+  answer    String
+  /// [{ url, title }]
+  sources   Json
+  createdAt DateTime @default(now())
+
+  @@index([shopId, createdAt])
 }

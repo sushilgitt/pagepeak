@@ -284,3 +284,26 @@ describe("speed in the embed", () => {
     expect(await render({ prefetch: false, preconnect: false, level: "max" })).not.toMatch(/pagepeak-speed|preconnect/);
   });
 });
+
+describe("noindex in the embed", () => {
+  const indexing = { search: true, filteredCollections: true, blogTags: true };
+  const render = async (vars: Record<string, unknown>, settings: Record<string, boolean> = indexing) =>
+    engine(base).parseAndRender((await import("node:fs")).readFileSync(`${extension}blocks/pagepeak-seo.liquid`, "utf8"), {
+      app: { metafields: { pagepeak: { config: { value: { indexing: settings } } } } },
+      ...vars,
+    });
+  const NOINDEX = '<meta name="robots" content="noindex, follow">';
+  it("marks search, filtered collections and tagged blogs", async () => {
+    expect(await render({ template: { name: "search" } })).toContain(NOINDEX);
+    expect(await render({ template: { name: "collection" }, collection: { sort_by: "price-ascending", filters: [] } })).toContain(NOINDEX);
+    expect(await render({ template: { name: "collection" }, collection: { filters: [{ active_values: [{ value: "red" }] }] } })).toContain(NOINDEX);
+    expect(await render({ template: { name: "collection" }, current_tags: ["sale"], collection: { filters: [] } })).toContain(NOINDEX);
+    expect(await render({ template: { name: "blog" }, current_tags: ["news"] })).toContain(NOINDEX);
+  });
+  it("leaves normal pages and switched-off types alone", async () => {
+    expect(await render({ template: { name: "collection" }, collection: { filters: [{ active_values: [], min_value: {}, max_value: {} }] } })).not.toContain("noindex");
+    expect(await render({ template: { name: "product" } })).not.toContain("noindex");
+    expect(await render({ template: { name: "blog" }, current_tags: [] })).not.toContain("noindex");
+    expect(await render({ template: { name: "search" } }, { search: false, filteredCollections: true, blogTags: true })).not.toContain("noindex");
+  });
+});

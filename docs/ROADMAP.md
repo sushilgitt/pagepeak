@@ -61,10 +61,10 @@ commit that finishes them.
 - [x] Core Web Vitals via PageSpeed Insights, before/after history
 
 ## Phase 7: Content & growth
-- [ ] AI blog: keyword → outline → draft → publish, scheduling
-- [ ] Google Search Console connect; rank tracking
-- [ ] AI-search visibility checks; competitor analysis
-- [ ] Translations for meta/alt; robots/noindex controls
+- [x] AI blog: keyword → outline → draft → publish, scheduling
+- [x] Google Search Console connect; rank tracking
+- [x] AI-search visibility checks; competitor analysis
+- [x] Translations for meta/alt; robots/noindex controls
 
 ## Phase 8: Launch
 - [ ] Partner-dashboard managed pricing plans (handles `pro`, `premium`)

@@ -8,6 +8,29 @@
   {%- render 'pagepeak-schema', s: pagepeak.schema -%}
 {%- endif -%}
 
+{%- liquid
+  assign pagepeak_noindex = false
+  if pagepeak.indexing.search and template.name == 'search'
+    assign pagepeak_noindex = true
+  endif
+  if pagepeak.indexing.filteredCollections and template.name == 'collection'
+    if current_tags.size > 0 or collection.sort_by != blank
+      assign pagepeak_noindex = true
+    endif
+    for pagepeak_filter in collection.filters
+      if pagepeak_filter.active_values.size > 0 or pagepeak_filter.min_value.value != blank or pagepeak_filter.max_value.value != blank
+        assign pagepeak_noindex = true
+      endif
+    endfor
+  endif
+  if pagepeak.indexing.blogTags and template.name == 'blog' and current_tags.size > 0
+    assign pagepeak_noindex = true
+  endif
+-%}
+{%- if pagepeak_noindex -%}
+  <meta name="robots" content="noindex, follow">
+{%- endif -%}
+
 {%- if pagepeak.speed.preconnect -%}
   <link rel="preconnect" href="https://cdn.shopify.com" crossorigin>
 {%- endif -%}

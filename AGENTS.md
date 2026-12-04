@@ -31,6 +31,12 @@ in the commit that finishes them.
 - Images: never replace a product image before its original is stored in the
   merchant's Files and READY (`images.server.ts`); the integration test checks
   the call order. Image jobs run one at a time per shop (`activeImageJob`).
+- Anything fetched from a URL a merchant typed (competitors) goes through
+  `safeFetch` (`safe-fetch.server.ts`), which refuses private addresses.
+- AI-written HTML goes through `sanitizeHtml` (`blog.server.ts`); AI articles
+  may only link to store paths PagePeak offered the model.
+- Google tokens are encrypted (`google.server.ts`); the OAuth `state` is
+  signed and single-use per shop (`GoogleConnection.pendingNonce`).
 - DB tests run one file at a time: every file's job worker claims any
   registered job type from the shared database.
 - Route components can't import from `*.server` modules (constants included);

@@ -126,3 +126,62 @@ export function parseJson<T>(text: string): T {
     throw new AiError("The answer came back in an unexpected format. Try again.");
   }
 }
+
+export type Source = { url: string; title: string };
+export type SearchAnswer = { text: string; sources: Source[] };
+
+const MAX_CONTINUES = 3;
+
+/**
+ * A plain-text answer from Claude with live web search, and the pages it
+ * read or cited. Used to see what an AI assistant tells shoppers. (Structured
+ * output can't be combined with web citations, so this returns text.)
+ */
+export async function askWithSearch(options: { system: string; user: string; maxSearches?: number; timeout?: number }): Promise<SearchAnswer> {
+  const model = env("PAGEPEAK_AI_MODEL") || DEFAULT_MODEL;
+  const messages: Anthropic.MessageParam[] = [{ role: "user", content: options.user }];
+  const blocks: Anthropic.ContentBlock[] = [];
+  try {
+    for (let turn = 0; ; turn++) {
+      const message = await getClient().messages.create(
+        {
+          model,
+          max_tokens: 4000,
+          system: options.system,
+          tools: [{ type: "web_search_20260209", name: "web_search", max_uses: options.maxSearches ?? 3 }],
+          messages,
+        },
+        { timeout: (options.timeout ?? 180) * 1000 },
+      );
+      blocks.push(...message.content);
+      if (message.stop_reason === "refusal") throw new AiError("The AI declined this question.");
+      // The server-side search loop hit its step limit: send the turn back so it carries on.
+      if (message.stop_reason === "pause_turn" && turn < MAX_CONTINUES) {
+        messages.push({ role: "assistant", content: message.content });
+        continue;
+      }
+      break;
+    }
+  } catch (error) {
+    throw toAiError(error);
+  }
+  return collectAnswer(blocks);
+}
+
+/** The text of an answer and its sources, cited ones first, without duplicates. */
+export function collectAnswer(blocks: Anthropic.ContentBlock[]): SearchAnswer {
+  const cited: Source[] = [];
+  const found: Source[] = [];
+  let text = "";
+  for (const block of blocks) {
+    if (block.type === "text") {
+      text += block.text;
+      for (const c of block.citations ?? []) if ("url" in c && c.url) cited.push({ url: c.url, title: ("title" in c && c.title) || c.url });
+    } else if (block.type === "web_search_tool_result" && Array.isArray(block.content)) {
+      for (const r of block.content) if (r.type === "web_search_result") found.push({ url: r.url, title: r.title || r.url });
+    }
+  }
+  const seen = new Set<string>();
+  const sources = [...cited, ...found].filter((s) => (seen.has(s.url) ? false : (seen.add(s.url), true)));
+  return { text: text.trim(), sources };
+}

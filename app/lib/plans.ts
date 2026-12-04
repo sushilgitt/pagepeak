@@ -107,5 +107,15 @@ export const AI_COST = {
   rewrite: 3,
   outline: 2,
   article: 10,
-  visibility: 1,
+  /** One shopper question answered with live web search. */
+  visibility: 2,
+  /** Five prompt or keyword ideas. */
+  ideas: 1,
+  /** AI insights on one competitor. */
+  competitor: 2,
+  /** Per started batch of TRANSLATE_BATCH strings. */
+  translate: 1,
 } as const;
+
+/** Strings translated per AI call (and per credit). */
+export const TRANSLATE_BATCH = 10;
