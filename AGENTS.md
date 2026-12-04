@@ -47,5 +47,9 @@ in the commit that finishes them.
 - Polaris form fields: use the wrappers in `components/fields.tsx` (React 18
   doesn't bind web-component events/properties).
 
+- Production runs `server.mjs` (react-router-serve plus `trust proxy`): behind
+  Caddy, React Router's CSRF check rejects every action unless the request
+  URL is rebuilt from X-Forwarded-Proto/Host.
+
 ## Checks
 `npm run typecheck` and `npm test` must pass before a commit.
