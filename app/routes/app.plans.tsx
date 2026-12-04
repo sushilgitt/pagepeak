@@ -29,6 +29,7 @@ function planLines(def: PlanDef): string[] {
     ...(f.autoRedirect ? ["Automatic 404 redirects"] : []),
     `Speed: ${{ basic: "basic", boost: "boost", max: "max" }[f.speed]}`,
     "AI blog articles, AI visibility checks and translations (with AI credits)",
+    f.aiModel === "advanced" ? "Advanced AI model for all writing" : f.aiModel === "mixed" ? "Advanced AI model for blog articles and competitor insights" : "Fast AI model",
     f.rankTracking ? `Search Console rank tracking: ${f.rankTracking} keywords` : "Search Console top searches",
     ...(f.competitors ? ["Competitor analysis"] : []),
     ...(f.internalLinks ? ["AI internal linking"] : []),

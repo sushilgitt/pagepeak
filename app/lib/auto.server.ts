@@ -36,7 +36,7 @@ registerJob(AUTO_JOB, async (ctx) => {
     let next = templateMeta(product, settings, shopName);
     if (await useAi(AI_COST.meta)) {
       try {
-        const [ai] = await aiMeta([product], settings, shopName);
+        const [ai] = await aiMeta([product], settings, shopName, ctx.shop.plan);
         next = { title: ai.title || next.title, description: ai.description || next.description };
       } catch (error) {
         await refund(ctx.shop, "ai", AI_COST.meta);
@@ -59,7 +59,7 @@ registerJob(AUTO_JOB, async (ctx) => {
       let alt = templateAlt(image, settings, shopName);
       if (await useAi(AI_COST.alt)) {
         try {
-          alt = (await aiAlt(image, settings)) || alt;
+          alt = (await aiAlt(image, settings, ctx.shop.plan)) || alt;
         } catch (error) {
           await refund(ctx.shop, "ai", AI_COST.alt);
           console.error("Auto alt: AI failed, used the template", error);

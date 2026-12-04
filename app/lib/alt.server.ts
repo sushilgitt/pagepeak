@@ -1,3 +1,4 @@
+import type { Plan } from "@prisma/client";
 import type { Shop } from "@prisma/client";
 import { AiError, askJson, type AskImage } from "./ai.server";
 import { PermanentError, registerJob } from "./jobs.server";
@@ -160,9 +161,10 @@ const ALT_SCHEMA = {
 };
 
 /** AI alt text for one image: it looks at the picture and knows the product. */
-export async function aiAlt(image: ProductImage, settings: Settings): Promise<string> {
+export async function aiAlt(image: ProductImage, settings: Settings, plan: Plan): Promise<string> {
   const picture = await thumbnail(image.url);
   const answer = await askJson<{ alt: string }>({
+    plan: plan,
     system: [
       "You write image alt text for an online store, for screen readers and image search.",
       "In one phrase of at most 125 characters, describe what is visible: the product, its colour, material or angle, and any context.",
@@ -189,7 +191,7 @@ export async function aiAlt(image: ProductImage, settings: Settings): Promise<st
 export async function suggestAlt(shop: Shop, image: ProductImage): Promise<string> {
   await spend(shop, "ai", AI_COST.alt, "alt.suggest");
   try {
-    const alt = await aiAlt(image, readSettings(shop.settings));
+    const alt = await aiAlt(image, readSettings(shop.settings), shop.plan);
     if (!alt) throw new AiError("The AI didn't return alt text. Try again.");
     return alt;
   } catch (error) {
@@ -235,7 +237,7 @@ registerJob(ALT_JOB, async (ctx) => {
         throw error;
       }
       try {
-        alt = await aiAlt(image, settings);
+        alt = await aiAlt(image, settings, ctx.shop.plan);
       } catch (error) {
         await refund(ctx.shop, "ai", AI_COST.alt);
         await flush();

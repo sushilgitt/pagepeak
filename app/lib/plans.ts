@@ -29,6 +29,13 @@ export interface PlanDef {
     competitors: boolean;
     internalLinks: boolean;
     rankTracking: number;
+    /**
+     * Which AI model writes for this plan (ai.server.ts modelFor):
+     * standard = the fast model for everything; mixed = the advanced model
+     * for long content (articles, competitor insights); advanced = the
+     * advanced model for everything.
+     */
+    aiModel: "standard" | "mixed" | "advanced";
   };
 }
 
@@ -48,6 +55,7 @@ export const PLANS: Record<Plan, PlanDef> = {
       competitors: false,
       internalLinks: false,
       rankTracking: 0,
+      aiModel: "standard",
     },
   },
   PRO: {
@@ -65,6 +73,7 @@ export const PLANS: Record<Plan, PlanDef> = {
       competitors: false,
       internalLinks: false,
       rankTracking: 25,
+      aiModel: "mixed",
     },
   },
   PREMIUM: {
@@ -82,6 +91,7 @@ export const PLANS: Record<Plan, PlanDef> = {
       competitors: true,
       internalLinks: true,
       rankTracking: 100,
+      aiModel: "advanced",
     },
   },
 };

@@ -22,3 +22,23 @@ describe("parseJson", () => {
     expect(parseJson<{ a: number }>('```json\n{"a":1}\n```')).toEqual({ a: 1 });
   });
 });
+
+describe("modelFor (AI model per plan)", async () => {
+  const { modelFor } = await import("./ai.server");
+  const vars = { PAGEPEAK_AI_KEY: "sk-or-v1-x", PAGEPEAK_AI_MODEL: "anthropic/claude-haiku-5.5", PAGEPEAK_AI_MODEL_BIG: "anthropic/claude-sonnet-5.5" };
+  it("Free always uses the fast model", () => {
+    expect(modelFor("FREE", "small", vars)).toBe("anthropic/claude-haiku-5.5");
+    expect(modelFor("FREE", "big", vars)).toBe("anthropic/claude-haiku-5.5");
+  });
+  it("Pro uses the advanced model for long content only", () => {
+    expect(modelFor("PRO", "small", vars)).toBe("anthropic/claude-haiku-5.5");
+    expect(modelFor("PRO", "big", vars)).toBe("anthropic/claude-sonnet-5.5");
+  });
+  it("Premium uses the advanced model for everything", () => {
+    expect(modelFor("PREMIUM", "small", vars)).toBe("anthropic/claude-sonnet-5.5");
+  });
+  it("falls back to the fast model, then the endpoint default", () => {
+    expect(modelFor("PREMIUM", "big", { ...vars, PAGEPEAK_AI_MODEL_BIG: "" })).toBe("anthropic/claude-haiku-5.5");
+    expect(modelFor("PRO", "big", { PAGEPEAK_AI_KEY: "sk-or-v1-x" })).toBe("anthropic/claude-opus-5.5");
+  });
+});

@@ -1,3 +1,4 @@
+import type { Plan } from "@prisma/client";
 import type { Shop } from "@prisma/client";
 import { AiError, askJson } from "./ai.server";
 import { PermanentError, registerJob } from "./jobs.server";
@@ -209,7 +210,7 @@ export interface MetaSuggestion {
 }
 
 /** AI-written SEO titles and descriptions, several items per call. */
-export async function aiMeta(resources: Resource[], settings: Settings, shopName: string): Promise<MetaSuggestion[]> {
+export async function aiMeta(resources: Resource[], settings: Settings, shopName: string, plan: Plan): Promise<MetaSuggestion[]> {
   const items = resources.map((r) => ({
     id: r.id,
     kind: r.type,
@@ -218,6 +219,7 @@ export async function aiMeta(resources: Resource[], settings: Settings, shopName
     text: r.text.slice(0, 1200),
   }));
   const answer = await askJson<{ items: { id: string; title: string; description: string }[] }>({
+    plan: plan,
     system: [
       `You are an e-commerce SEO copywriter for the online store "${shopName}".`,
       "For each item write an SEO title of 50-60 characters and a meta description of 130-155 characters.",
@@ -248,7 +250,7 @@ export async function aiMeta(resources: Resource[], settings: Settings, shopName
 export async function suggestMeta(shop: Shop, resource: Resource): Promise<MetaSuggestion> {
   await spend(shop, "ai", AI_COST.meta, "meta.suggest");
   try {
-    const [suggestion] = await aiMeta([resource], readSettings(shop.settings), shop.name ?? shop.domain);
+    const [suggestion] = await aiMeta([resource], readSettings(shop.settings), shop.name ?? shop.domain, shop.plan);
     if (!suggestion.title && !suggestion.description) throw new AiError("The AI didn't return a suggestion. Try again.");
     return suggestion;
   } catch (error) {
@@ -301,7 +303,7 @@ registerJob(META_JOB, async (ctx) => {
         throw error;
       }
       try {
-        generated = await aiMeta(batch, settings, shopName);
+        generated = await aiMeta(batch, settings, shopName, ctx.shop.plan);
       } catch (error) {
         await refund(ctx.shop, "ai", cost);
         if (error instanceof AiError) throw new PermanentError(`${error.message} ${saved} items were updated first.`);

@@ -1,3 +1,4 @@
+import type { Plan } from "@prisma/client";
 import prisma from "../db.server";
 import { AiError, askJson } from "./ai.server";
 import { PermanentError, registerJob } from "./jobs.server";
@@ -105,8 +106,9 @@ export function languageName(locale: string) {
 }
 
 /** Translates one batch; returns the texts by their index in the batch. */
-export async function translateBatch(batch: Todo[], locale: string, shopName: string): Promise<Map<number, string>> {
+export async function translateBatch(batch: Todo[], locale: string, shopName: string, plan: Plan): Promise<Map<number, string>> {
   const answer = await askJson<{ items: { id: string; text: string }[] }>({
+    plan: plan,
     system: [
       `You translate SEO texts for the online store "${shopName}" into ${languageName(locale)} (${locale}).`,
       "Translate each item naturally for shoppers searching in that language, not word for word. Keep brand names, product names, model numbers and units as they are.",
@@ -168,7 +170,7 @@ registerJob(TRANSLATE_JOB, async (ctx) => {
     }
     let texts: Map<number, string>;
     try {
-      texts = await translateBatch(batch, target.locale, shopName);
+      texts = await translateBatch(batch, target.locale, shopName, shop.plan);
     } catch (error) {
       await refund(shop, "ai", AI_COST.translate);
       if (!(error instanceof AiError)) throw error;

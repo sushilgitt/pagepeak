@@ -1,5 +1,7 @@
 import Anthropic from "@anthropic-ai/sdk";
+import type { Plan } from "@prisma/client";
 import { AI_UNAVAILABLE } from "./messages";
+import { PLANS } from "./plans";
 
 /**
  * The one place PagePeak talks to a language model (Claude, via the official
@@ -9,8 +11,9 @@ import { AI_UNAVAILABLE } from "./messages";
  *   PAGEPEAK_AI_BASE_URL   optional Anthropic-compatible gateway, e.g.
  *                          https://openrouter.ai/api (used automatically for
  *                          OpenRouter keys, which start with sk-or-)
- *   PAGEPEAK_AI_MODEL      model for short texts: meta tags, alt text, FAQs
- *   PAGEPEAK_AI_MODEL_BIG  model for long texts: articles, rewrites
+ *   PAGEPEAK_AI_MODEL      the fast, cheap model (Free plan; short texts on Pro)
+ *   PAGEPEAK_AI_MODEL_BIG  the advanced model (long texts on Pro; all of Premium)
+ *                          Falls back to PAGEPEAK_AI_MODEL when unset.
  *
  * Through OpenRouter, model ids are OpenRouter's (anthropic/claude-haiku-5.5)
  * and Claude's web search tool doesn't run, so AI visibility answers come
@@ -42,6 +45,15 @@ export function aiEndpoint(vars: Record<string, string | undefined> = process.en
   };
 }
 
+/** The model for a plan and size of text. */
+export function modelFor(plan: Plan, size: "small" | "big", vars: Record<string, string | undefined> = process.env) {
+  const get = (name: string) => (vars[name] || "").trim();
+  const fast = get("PAGEPEAK_AI_MODEL") || aiEndpoint(vars).defaultModel;
+  const advanced = get("PAGEPEAK_AI_MODEL_BIG") || fast;
+  const tier = PLANS[plan].features.aiModel;
+  return tier === "advanced" || (tier === "mixed" && size === "big") ? advanced : fast;
+}
+
 let client: Anthropic | null = null;
 function getClient() {
   if (!aiConfigured()) throw new AiError(AI_UNAVAILABLE);
@@ -65,6 +77,8 @@ export interface AskOptions {
   images?: AskImage[];
   /** "big" for long content; "small" (default) for short texts. */
   size?: "small" | "big";
+  /** The shop's plan: decides which model writes (see PlanDef.features.aiModel). */
+  plan: Plan;
   /** Seconds before giving up. */
   timeout?: number;
 }
@@ -72,7 +86,7 @@ export interface AskOptions {
 /** Asks Claude for a JSON object matching `schema` and returns it parsed. */
 export async function askJson<T>(options: AskOptions): Promise<T> {
   const big = options.size === "big";
-  const model = (big ? env("PAGEPEAK_AI_MODEL_BIG") : env("PAGEPEAK_AI_MODEL")) || aiEndpoint().defaultModel;
+  const model = modelFor(options.plan, options.size ?? "small");
   const content: Anthropic.Beta.BetaContentBlockParam[] = [
     ...(options.images ?? []).map((image) => ({
       type: "image" as const,
@@ -167,8 +181,8 @@ const MAX_CONTINUES = 3;
  * read or cited. Used to see what an AI assistant tells shoppers. (Structured
  * output can't be combined with web citations, so this returns text.)
  */
-export async function askWithSearch(options: { system: string; user: string; maxSearches?: number; timeout?: number }): Promise<SearchAnswer> {
-  const model = env("PAGEPEAK_AI_MODEL") || aiEndpoint().defaultModel;
+export async function askWithSearch(options: { plan: Plan; system: string; user: string; maxSearches?: number; timeout?: number }): Promise<SearchAnswer> {
+  const model = modelFor(options.plan, "small");
   const messages: Anthropic.MessageParam[] = [{ role: "user", content: options.user }];
   const blocks: Anthropic.ContentBlock[] = [];
   try {

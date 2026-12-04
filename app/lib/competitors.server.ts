@@ -105,6 +105,8 @@ const INSIGHTS_SCHEMA = {
 async function insights(shop: Shop, competitor: { domain: string; facts: SiteFacts; text: string }, self: { facts: SiteFacts; text: string }): Promise<Insights> {
   const settings = readSettings(shop.settings);
   const answer = await askJson<Insights>({
+    plan: shop.plan,
+    size: "big",
     system: [
       `You are an e-commerce SEO consultant comparing the online store "${shop.name ?? shop.domain}" with a competitor.`,
       "From the measured facts and the home page text of both sites, list up to 4 things the competitor does better for search engines and AI search, up to 3 things the store does better, and 3 specific, practical actions for the store, most valuable first.",

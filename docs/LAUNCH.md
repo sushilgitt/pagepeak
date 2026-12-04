@@ -13,6 +13,7 @@ Set these in `.env` on the server (see README for all variables):
 | `PAGEPEAK_SUPPORT_EMAIL` | Shown in the privacy policy (`/privacy`). Use a support mailbox, not a personal address. |
 | `PAGEPEAK_COMPANY` | Legal name of the operator, shown in the privacy policy. |
 | `PAGEPEAK_GOOGLE_CLIENT_ID` / `PAGEPEAK_GOOGLE_CLIENT_SECRET` | Search Console. Google Cloud OAuth client ("Web application"), redirect URI `https://<APP_HOST>/google/callback`, Search Console API enabled. Google's OAuth consent screen must be published (and, for the `webmasters.readonly` scope, verified) before other Google accounts can connect. |
+| `PAGEPEAK_AI_MODEL` / `PAGEPEAK_AI_MODEL_BIG` | Fast and advanced models. Free uses the fast one; Pro the advanced one for articles and competitor insights; Premium the advanced one for everything (`plans.ts` `aiModel`). With OpenRouter: `anthropic/claude-haiku-5.5` and `anthropic/claude-sonnet-5.5`. |
 | `PAGEPEAK_PSI_KEY` | Optional: an own PageSpeed Insights quota. |
 
 **Domain.** `*.sslip.io` works, but for a public listing use a domain you

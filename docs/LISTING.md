@@ -28,9 +28,9 @@ SEO, meta tags, alt text, schema, AI search
 Primary: Marketing and conversion → SEO. Secondary: Store design → Page speed (if offered).
 
 ## Pricing (per plan, matches Partner Dashboard)
-- **Free:** audit 25 pages, 30 AI credits and 50 image compressions per 30 days, basic structured data, meta tags and alt text one at a time.
-- **Pro, $24.99/month:** 1,000 audit pages, 250 AI credits, 2,500 compressions, rich structured data, bulk meta and alt text, llms.txt, automatic 404 redirects, hover prefetch, 25 tracked keywords.
-- **Premium, $49.99/month:** unlimited audits, 750 AI credits, 7,500 compressions, page prerendering, 100 tracked keywords, competitor analysis, AI internal linking.
+- **Free:** audit 25 pages, 30 AI credits and 50 image compressions per 30 days, basic structured data, meta tags and alt text one at a time, fast AI model.
+- **Pro, $24.99/month:** 1,000 audit pages, 250 AI credits, 2,500 compressions, rich structured data, bulk meta and alt text, llms.txt, automatic 404 redirects, hover prefetch, 25 tracked keywords, advanced AI model for blog articles.
+- **Premium, $49.99/month:** unlimited audits, 750 AI credits, 7,500 compressions, page prerendering, 100 tracked keywords, competitor analysis, AI internal linking, advanced AI model for all writing.
 
 ## Screenshot captions
 1. See your SEO score and exactly what to fix first

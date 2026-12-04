@@ -40,7 +40,7 @@ npx shopify theme check --path extensions/pagepeak-seo
 | `DATABASE_URL` | Postgres |
 | `PAGEPEAK_AI_KEY` | Anthropic API key (or `ANTHROPIC_API_KEY`) |
 | `PAGEPEAK_AI_BASE_URL` | optional Anthropic-compatible gateway; OpenRouter keys (`sk-or-…`) use `https://openrouter.ai/api` automatically. Model ids are then OpenRouter's, e.g. `PAGEPEAK_AI_MODEL=anthropic/claude-haiku-5.5`, and web search (AI visibility sources) is unavailable |
-| `PAGEPEAK_AI_MODEL`, `PAGEPEAK_AI_MODEL_BIG` | optional model overrides (default `claude-opus-5-5`) |
+| `PAGEPEAK_AI_MODEL`, `PAGEPEAK_AI_MODEL_BIG` | fast and advanced model; which plan gets which is `aiModel` in `plans.ts` (default `claude-opus-5-5`; BIG falls back to the fast one) |
 | `PAGEPEAK_GOOGLE_CLIENT_ID` / `PAGEPEAK_GOOGLE_CLIENT_SECRET` | Google OAuth client ("Web application") for Search Console; authorized redirect URI `{SHOPIFY_APP_URL}/google/callback`, Search Console API enabled. Without it the Rankings page explains the setup |
 | `PAGEPEAK_SUPPORT_EMAIL` / `PAGEPEAK_COMPANY` | support contact and operator name shown in the privacy policy (`/privacy`) |
 | `PAGEPEAK_PSI_KEY` | optional Google API key for PageSpeed Insights (own quota; works without it) |

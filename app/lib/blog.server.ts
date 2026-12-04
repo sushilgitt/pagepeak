@@ -161,6 +161,7 @@ export async function generateOutline(shop: Shop, keyword: string, products: Res
   await spend(shop, "ai", AI_COST.outline, "blog outline");
   try {
     const answer = await askJson<{ title: string; metaTitle: string; metaDescription: string; sections: OutlineSection[] }>({
+      plan: shop.plan,
       system: [
         `You plan SEO blog articles for the online store "${name(shop)}".`,
         "Plan one helpful article that answers what people searching the keyword want to know, the kind of article that ranks and that AI assistants quote.",
@@ -212,6 +213,7 @@ export async function writeArticle(admin: AdminGraphql, shop: Shop, draft: Artic
   const relatedTargets = targetsOf(related).filter((t) => !seen.has(t.path) && seen.add(t.path));
 
   const answer = await askJson<{ bodyHtml: string; excerpt: string; tags: string[] }>({
+    plan: shop.plan,
     size: "big",
     system: [
       `You write SEO blog articles for the online store "${name(shop)}".`,

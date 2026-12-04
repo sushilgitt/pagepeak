@@ -77,7 +77,7 @@ export function findMention(answer: { text: string; sources: Source[] }, hosts: 
 export async function checkPrompt(shop: Shop, prompt: string): Promise<VisibilityCheck> {
   await spend(shop, "ai", AI_COST.visibility, "visibility");
   try {
-    const answer = await askWithSearch({ system: ASSISTANT, user: prompt });
+    const answer = await askWithSearch({ plan: shop.plan, system: ASSISTANT, user: prompt });
     if (!answer.text) throw new AiError("The AI sent an empty answer.");
     const matchedBy = findMention(answer, storeHosts(shop), shop.name);
     return prisma.visibilityCheck.create({
@@ -177,6 +177,7 @@ export async function promptIdeas(admin: AdminGraphql, shop: Shop): Promise<stri
   await spend(shop, "ai", AI_COST.ideas, "visibility ideas");
   try {
     const answer = await askJson<{ prompts: string[] }>({
+      plan: shop.plan,
       system: [
         "You suggest questions shoppers type into AI assistants like ChatGPT, Claude or Perplexity when looking for products to buy.",
         "Write 5 natural questions this store's products should be a great answer to. Make them specific (product type, use, budget or style) but never mention the store's name.",

@@ -99,6 +99,7 @@ export async function generateFaqs(shop: Shop, resource: Resource): Promise<Faq[
   await spend(shop, "ai", AI_COST.faq, "faq");
   try {
     const answer = await askJson<{ faqs: Faq[] }>({
+      plan: shop.plan,
       system: [
         `You write FAQ sections for the online store "${shop.name ?? shop.domain}".`,
         "Write 5 questions shoppers really search for or ask AI assistants about this item, each with a short, direct answer of 1-3 sentences.",
