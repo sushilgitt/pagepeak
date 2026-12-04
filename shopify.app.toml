@@ -17,7 +17,8 @@ automatically_update_urls_on_dev = true
 # read_themes     - whether the app embed is switched on
 # write_files     - backups of original images, blog images
 # read_locales + write_translations - meta and alt text in every store language
-scopes = "read_locales,read_themes,write_content,write_files,write_online_store_navigation,write_products,write_translations"
+# write_app_proxy - required for the app proxy (/apps/pagepeak: 404 reports, llms.txt)
+scopes = "read_locales,read_themes,write_app_proxy,write_content,write_files,write_online_store_navigation,write_products,write_translations"
 
 [auth]
 redirect_urls = [ "https://pagepeak.77-216-167-173.sslip.io/auth/callback" ]
