@@ -10,3 +10,8 @@ node_modules
 .shopify/*
 .shopify.lock
 .react-router/
+
+# Demo videos and other large media (served by Caddy from /opt/pagepeak/media)
+*.mp4
+*.mov
+/media/

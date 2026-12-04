@@ -1,4 +1,15 @@
 {$APP_HOST} {
 	encode gzip
-	reverse_proxy app:3000
+
+	# Large static files (demo videos) uploaded to /opt/pagepeak/media on the
+	# server; never part of the app image or git.
+	handle_path /media/* {
+		root * /srv/media
+		file_server
+		header Cache-Control "public, max-age=86400"
+	}
+
+	handle {
+		reverse_proxy app:3000
+	}
 }

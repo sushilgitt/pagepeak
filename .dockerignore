@@ -4,3 +4,6 @@ build
 .shopify
 .env
 extensions/*/dist
+*.mp4
+*.mov
+media

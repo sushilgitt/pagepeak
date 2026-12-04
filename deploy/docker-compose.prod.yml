@@ -37,6 +37,7 @@ services:
       APP_HOST: ${APP_HOST:?set APP_HOST in .env}
     volumes:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - ../media:/srv/media:ro
       - caddy-data:/data
       - caddy-config:/config
     depends_on:
