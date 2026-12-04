@@ -1,5 +1,6 @@
 import type { LoaderFunctionArgs, MetaFunction } from "react-router";
 import { useLoaderData } from "react-router";
+import { aiEndpoint } from "../lib/ai.server";
 
 /**
  * Public privacy policy (the App Store listing links here). The operator's
@@ -13,12 +14,13 @@ const UPDATED = "4 December 2026";
 export const loader = (_: LoaderFunctionArgs) => ({
   company: process.env.PAGEPEAK_COMPANY?.trim() || "The PagePeak team",
   email: process.env.PAGEPEAK_SUPPORT_EMAIL?.trim() || null,
+  viaOpenRouter: aiEndpoint().openRouter,
 });
 
 export const meta: MetaFunction = () => [{ title: "Privacy policy · PagePeak" }, { name: "description", content: "How PagePeak handles store data." }];
 
 export default function Privacy() {
-  const { company, email } = useLoaderData<typeof loader>();
+  const { company, email, viaOpenRouter } = useLoaderData<typeof loader>();
   const contact = email ? (
     <a href={`mailto:${email}`}>{email}</a>
   ) : (
@@ -83,9 +85,19 @@ export default function Privacy() {
       <ul>
         <li>
           <strong>Anthropic (Claude):</strong> when you use an AI feature, the relevant store content (for example a product's title and
-          description) is sent to Anthropic's API to write the text. Anthropic processes it under commercial terms that do not allow it
-          to use the data to train its models. AI visibility checks also let the assistant search the public web.
+          description) is sent to Anthropic's Claude models to write the text. Anthropic processes it under commercial terms that do not
+          allow it to use the data to train its models. AI visibility checks ask the assistant questions about your store's market.
         </li>
+        {viaOpenRouter ? (
+          <li>
+            <strong>OpenRouter:</strong> AI requests reach Anthropic through OpenRouter, an AI gateway that forwards each request to the
+            model and returns the answer. See{" "}
+            <a href="https://openrouter.ai/privacy" target="_blank" rel="noreferrer">
+              OpenRouter's privacy policy
+            </a>
+            .
+          </li>
+        ) : null}
         <li>
           <strong>Google:</strong> Search Console data is read only if you connect it, using read-only access you can revoke at any time
           (in PagePeak or in your Google account). Speed tests send your public page addresses to Google PageSpeed Insights.

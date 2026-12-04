@@ -1,18 +1,26 @@
 import Anthropic from "@anthropic-ai/sdk";
+import { AI_UNAVAILABLE } from "./messages";
 
 /**
  * The one place PagePeak talks to a language model (Claude, via the official
  * SDK). Feature modules ask for JSON matching a schema and never see the API.
  *
  *   PAGEPEAK_AI_KEY        API key (ANTHROPIC_API_KEY is honoured too)
+ *   PAGEPEAK_AI_BASE_URL   optional Anthropic-compatible gateway, e.g.
+ *                          https://openrouter.ai/api (used automatically for
+ *                          OpenRouter keys, which start with sk-or-)
  *   PAGEPEAK_AI_MODEL      model for short texts: meta tags, alt text, FAQs
  *   PAGEPEAK_AI_MODEL_BIG  model for long texts: articles, rewrites
+ *
+ * Through OpenRouter, model ids are OpenRouter's (anthropic/claude-haiku-5.5)
+ * and Claude's web search tool doesn't run, so AI visibility answers come
+ * without cited sources.
  */
 
 /** A failure the merchant should read: never a stack trace, never the key. */
 export class AiError extends Error {}
 
-const DEFAULT_MODEL = "claude-opus-5-5";
+const OPENROUTER_URL = "https://openrouter.ai/api";
 
 const env = (name: string) => (process.env[name] || "").trim();
 
@@ -20,10 +28,26 @@ export function aiConfigured() {
   return Boolean(env("PAGEPEAK_AI_KEY") || env("ANTHROPIC_API_KEY"));
 }
 
+/** Where requests go: Anthropic directly, or a gateway such as OpenRouter. */
+export function aiEndpoint(vars: Record<string, string | undefined> = process.env) {
+  const get = (name: string) => (vars[name] || "").trim();
+  const key = get("PAGEPEAK_AI_KEY") || get("ANTHROPIC_API_KEY");
+  const baseURL = get("PAGEPEAK_AI_BASE_URL").replace(/\/+$/, "") || (key.startsWith("sk-or-") ? OPENROUTER_URL : "");
+  const openRouter = /(^|\.)openrouter\.ai(\/|$|:)/.test(baseURL.replace(/^https?:\/\//, ""));
+  return {
+    key,
+    baseURL: baseURL || undefined,
+    openRouter,
+    defaultModel: openRouter ? "anthropic/claude-opus-5.5" : "claude-opus-5-5",
+  };
+}
+
 let client: Anthropic | null = null;
 function getClient() {
-  if (!aiConfigured()) throw new AiError("AI features need an API key on the server (PAGEPEAK_AI_KEY).");
-  client ??= new Anthropic({ apiKey: env("PAGEPEAK_AI_KEY") || env("ANTHROPIC_API_KEY"), maxRetries: 2 });
+  if (!aiConfigured()) throw new AiError(AI_UNAVAILABLE);
+  const { key, baseURL } = aiEndpoint();
+  // Gateways take the key as a bearer token; Anthropic as x-api-key.
+  client ??= baseURL ? new Anthropic({ apiKey: null, authToken: key, baseURL, maxRetries: 2 }) : new Anthropic({ apiKey: key, maxRetries: 2 });
   return client;
 }
 
@@ -48,7 +72,7 @@ export interface AskOptions {
 /** Asks Claude for a JSON object matching `schema` and returns it parsed. */
 export async function askJson<T>(options: AskOptions): Promise<T> {
   const big = options.size === "big";
-  const model = (big ? env("PAGEPEAK_AI_MODEL_BIG") : env("PAGEPEAK_AI_MODEL")) || DEFAULT_MODEL;
+  const model = (big ? env("PAGEPEAK_AI_MODEL_BIG") : env("PAGEPEAK_AI_MODEL")) || aiEndpoint().defaultModel;
   const content: Anthropic.Beta.BetaContentBlockParam[] = [
     ...(options.images ?? []).map((image) => ({
       type: "image" as const,
@@ -93,7 +117,13 @@ export async function askJson<T>(options: AskOptions): Promise<T> {
 function toAiError(error: unknown): AiError {
   if (error instanceof AiError) return error;
   if (error instanceof Anthropic.AuthenticationError || error instanceof Anthropic.PermissionDeniedError) {
-    return new AiError("The AI API key was rejected. Check the server configuration.");
+    console.error("AI key rejected", error.status);
+    return new AiError(AI_UNAVAILABLE);
+  }
+  // OpenRouter answers 402 when the account is out of credit.
+  if (error instanceof Anthropic.APIError && error.status === 402) {
+    console.error("AI account out of credit", error.message);
+    return new AiError(AI_UNAVAILABLE);
   }
   if (error instanceof Anthropic.RateLimitError) return new AiError("The AI service is busy. Try again in a moment.");
   if (error instanceof Anthropic.APIConnectionTimeoutError) return new AiError("The AI took too long to answer. Try again.");
@@ -138,7 +168,7 @@ const MAX_CONTINUES = 3;
  * output can't be combined with web citations, so this returns text.)
  */
 export async function askWithSearch(options: { system: string; user: string; maxSearches?: number; timeout?: number }): Promise<SearchAnswer> {
-  const model = env("PAGEPEAK_AI_MODEL") || DEFAULT_MODEL;
+  const model = env("PAGEPEAK_AI_MODEL") || aiEndpoint().defaultModel;
   const messages: Anthropic.MessageParam[] = [{ role: "user", content: options.user }];
   const blocks: Anthropic.ContentBlock[] = [];
   try {
