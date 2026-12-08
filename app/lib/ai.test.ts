@@ -17,6 +17,22 @@ describe("aiEndpoint", () => {
   });
 });
 
+describe("fallbackParams (server-side refusal fallback)", async () => {
+  const { fallbackParams } = await import("./ai.server");
+  const on = { betas: ["server-side-fallback-2026-07-01"], fallbacks: "default" };
+  it("is sent to Anthropic directly for models that support it", () => {
+    expect(fallbackParams("claude-opus-5-5", { PAGEPEAK_AI_KEY: "sk-ant-x" })).toEqual(on);
+    expect(fallbackParams("claude-sonnet-5-5", { PAGEPEAK_AI_KEY: "sk-ant-x" })).toEqual(on);
+  });
+  it("is never sent through a gateway (OpenRouter rejects it with a 400)", () => {
+    expect(fallbackParams("anthropic/claude-haiku-5.5", { PAGEPEAK_AI_KEY: "sk-or-v1-x" })).toEqual({});
+    expect(fallbackParams("claude-opus-5-5", { PAGEPEAK_AI_KEY: "k", PAGEPEAK_AI_BASE_URL: "https://gateway.example.com" })).toEqual({});
+  });
+  it("is left out for models without a server-side fallback", () => {
+    expect(fallbackParams("claude-haiku-5-5", { PAGEPEAK_AI_KEY: "sk-ant-x" })).toEqual({});
+  });
+});
+
 describe("parseJson", () => {
   it("accepts a code-fenced answer", () => {
     expect(parseJson<{ a: number }>('```json\n{"a":1}\n```')).toEqual({ a: 1 });

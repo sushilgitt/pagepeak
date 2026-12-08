@@ -54,6 +54,20 @@ export function modelFor(plan: Plan, size: "small" | "big", vars: Record<string,
   return tier === "advanced" || (tier === "mixed" && size === "big") ? advanced : fast;
 }
 
+/** Models whose refusals the API can retry server-side with `fallbacks: "default"`. */
+const SERVER_FALLBACK_MODEL = /^claude-(fable-5|mythos-5|opus-5|sonnet-5-5)/;
+
+/**
+ * The server-side refusal fallback, only where it is accepted: on Anthropic's
+ * own API, for models that support it. Gateways reject the parameter
+ * (OpenRouter wants an array: every request failed with a 400), and Haiku
+ * has no server-side fallback.
+ */
+export function fallbackParams(model: string, vars: Record<string, string | undefined> = process.env) {
+  if (aiEndpoint(vars).baseURL || !SERVER_FALLBACK_MODEL.test(model)) return {};
+  return { betas: ["server-side-fallback-2026-07-01"], fallbacks: "default" as const };
+}
+
 let client: Anthropic | null = null;
 function getClient() {
   if (!aiConfigured()) throw new AiError(AI_UNAVAILABLE);
@@ -105,9 +119,8 @@ export async function askJson<T>(options: AskOptions): Promise<T> {
           max_tokens: big ? 64000 : 16000,
           // Short SEO texts don't need deep reasoning; articles get more.
           output_config: { effort: big ? "high" : "low", format: { type: "json_schema", schema: options.schema } },
-          // If a safety classifier declines, the API retries on a fallback model.
-          betas: ["server-side-fallback-2026-07-01"],
-          fallbacks: "default",
+          // If a safety classifier declines, the API retries on a fallback model (where supported).
+          ...fallbackParams(model),
           system: options.system,
           messages: [{ role: "user", content }],
         },
