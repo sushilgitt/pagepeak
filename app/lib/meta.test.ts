@@ -114,3 +114,18 @@ describe("alt text", () => {
     expect(productIdQuery(["gid://shopify/Product/1", "gid://shopify/Product/22"])).toBe("id:1 OR id:22");
   });
 });
+
+describe("productUrl (storefront path of a product)", async () => {
+  const { productUrl } = await import("./resources.server");
+  const p = { handle: "red-shoe", onlineStoreUrl: null, status: "ACTIVE", publishedAt: "2026-12-01T00:00:00Z" };
+  it("uses Shopify's online store URL when there is one", () => {
+    expect(productUrl({ ...p, onlineStoreUrl: "https://shop.example/products/red-shoe" })).toBe("https://shop.example/products/red-shoe");
+  });
+  it("falls back to /products/<handle> on password-protected stores, where Shopify leaves it null", () => {
+    expect(productUrl(p)).toBe("/products/red-shoe");
+  });
+  it("has no URL for drafts or products not published to the online store", () => {
+    expect(productUrl({ ...p, status: "DRAFT" })).toBeNull();
+    expect(productUrl({ ...p, publishedAt: null })).toBeNull();
+  });
+});

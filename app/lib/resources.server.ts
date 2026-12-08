@@ -59,12 +59,24 @@ export function stripHtml(html: string | null | undefined, max = 4000) {
 
 type MetafieldValue = { value: string } | null;
 
+/**
+ * A product's storefront path. Shopify leaves onlineStoreUrl null on
+ * password-protected stores (every development store), so an active product
+ * published to the online store falls back to /products/<handle>.
+ */
+export function productUrl(p: { handle: string; onlineStoreUrl: string | null; status: string; publishedAt: string | null }) {
+  if (p.onlineStoreUrl) return p.onlineStoreUrl;
+  return p.status === "ACTIVE" && p.publishedAt ? `/products/${p.handle}` : null;
+}
+
 export async function listProducts(admin: AdminGraphql, limit = Infinity, query?: string): Promise<Resource[]> {
   type Node = {
     id: string;
     title: string;
     handle: string;
     onlineStoreUrl: string | null;
+    status: string;
+    publishedAt: string | null;
     descriptionHtml: string;
     vendor: string;
     productType: string;
@@ -80,7 +92,7 @@ export async function listProducts(admin: AdminGraphql, limit = Infinity, query?
         query PagePeakProducts($first: Int!, $after: String, $query: String) {
           products(first: $first, after: $after, query: $query, sortKey: UPDATED_AT, reverse: true) {
             nodes {
-              id title handle onlineStoreUrl descriptionHtml vendor productType updatedAt
+              id title handle onlineStoreUrl status publishedAt descriptionHtml vendor productType updatedAt
               seo { title description }
               featuredMedia { preview { image { url } } }
               priceRangeV2 { minVariantPrice { amount currencyCode } }
@@ -97,7 +109,7 @@ export async function listProducts(admin: AdminGraphql, limit = Infinity, query?
     type: "product",
     title: n.title,
     handle: n.handle,
-    url: n.onlineStoreUrl,
+    url: productUrl(n),
     seoTitle: n.seo.title,
     seoDescription: n.seo.description,
     text: stripHtml(n.descriptionHtml),

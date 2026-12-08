@@ -3,7 +3,7 @@ import type { Shop } from "@prisma/client";
 import { AiError, askJson } from "./ai.server";
 import { PermanentError, registerJob } from "./jobs.server";
 import { AI_COST } from "./plans";
-import { listResources, stripHtml, type Resource, type ResourceType } from "./resources.server";
+import { listResources, productUrl, stripHtml, type Resource, type ResourceType } from "./resources.server";
 import { languageRule, readSettings, type Settings } from "./settings";
 import { assertNoUserErrors, gql, type AdminGraphql } from "./shop.server";
 import { LIMITS, excerpt, formatPrice, renderTemplate, truncate } from "./templates";
@@ -94,7 +94,7 @@ export async function saveMeta(admin: AdminGraphql, change: MetaChange) {
 export async function getResources(admin: AdminGraphql, ids: string[]): Promise<Resource[]> {
   type Mf = { value: string } | null;
   type Node =
-    | { __typename: "Product"; id: string; title: string; handle: string; onlineStoreUrl: string | null; descriptionHtml: string; vendor: string; productType: string; seo: { title: string | null; description: string | null }; featuredMedia: { preview: { image: { url: string } | null } | null } | null; priceRangeV2: { minVariantPrice: { amount: string; currencyCode: string } } }
+    | { __typename: "Product"; id: string; title: string; handle: string; onlineStoreUrl: string | null; status: string; publishedAt: string | null; descriptionHtml: string; vendor: string; productType: string; seo: { title: string | null; description: string | null }; featuredMedia: { preview: { image: { url: string } | null } | null } | null; priceRangeV2: { minVariantPrice: { amount: string; currencyCode: string } } }
     | { __typename: "Collection"; id: string; title: string; handle: string; descriptionHtml: string; seo: { title: string | null; description: string | null }; image: { url: string } | null }
     | { __typename: "Page"; id: string; title: string; handle: string; body: string; isPublished: boolean; seoTitle: Mf; seoDescription: Mf }
     | { __typename: "Article"; id: string; title: string; handle: string; body: string; isPublished: boolean; blog: { handle: string; title: string }; image: { url: string } | null; seoTitle: Mf; seoDescription: Mf }
@@ -108,7 +108,7 @@ export async function getResources(admin: AdminGraphql, ids: string[]): Promise<
           nodes(ids: $ids) {
             __typename
             ... on Product {
-              id title handle onlineStoreUrl descriptionHtml vendor productType
+              id title handle onlineStoreUrl status publishedAt descriptionHtml vendor productType
               seo { title description }
               featuredMedia { preview { image { url } } }
               priceRangeV2 { minVariantPrice { amount currencyCode } }
@@ -138,7 +138,7 @@ export async function getResources(admin: AdminGraphql, ids: string[]): Promise<
           out.push({
             ...common,
             type: "product",
-            url: n.onlineStoreUrl,
+            url: productUrl(n),
             seoTitle: n.seo.title,
             seoDescription: n.seo.description,
             text: stripHtml(n.descriptionHtml),

@@ -42,7 +42,7 @@ export async function pageUrl(admin: AdminGraphql, shop: { domain: string; prima
   const base = storefrontUrl(shop);
   if (page === "home") return `${base.replace(/\/$/, "")}/`;
   if (page === "product") {
-    const url = (await listProducts(admin, 10, "status:active")).find((p) => p.url)?.url;
+    const url = (await listProducts(admin, 25, "status:active")).find((p) => p.url)?.url;
     if (!url) throw new PermanentError("No product is published to the online store yet.");
     return absolute(new URL(url, base).pathname, base);
   }
