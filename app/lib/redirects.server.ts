@@ -4,7 +4,7 @@ import { hasFeature } from "./plans";
 import { listCollections, listPages, listProducts, type Resource } from "./resources.server";
 import { readSettings } from "./settings";
 import { assertNoUserErrors, gql, storefrontUrl, type AdminGraphql } from "./shop.server";
-import { Storefront } from "./storefront.server";
+import { unlockedStorefront } from "./storefront.server";
 
 /** Shopify URL redirects, the 404 log, and finding a good target for a dead URL. */
 
@@ -223,7 +223,8 @@ export async function handleNotFound(
   admin: AdminGraphql | undefined,
   shop: Shop,
   report: { path?: unknown; referrer?: unknown },
-  verify: (url: string) => Promise<number> = (url) => new Storefront(storefrontUrl(shop), readSettings(shop.settings).storefrontPassword).status(url),
+  verify: (url: string) => Promise<number> = async (url) =>
+    (await unlockedStorefront(storefrontUrl(shop), readSettings(shop.settings).storefrontPassword)).status(url),
 ): Promise<string | null> {
   if (typeof report.path !== "string") return null;
   const row = await recordNotFound(shop.id, report.path, typeof report.referrer === "string" ? report.referrer : null);

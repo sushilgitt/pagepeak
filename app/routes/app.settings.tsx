@@ -4,6 +4,8 @@ import { useFetcher, useLoaderData } from "react-router";
 import { boundary } from "@shopify/shopify-app-react-router/server";
 import { adminContext, jsonBody, saveSettings } from "../lib/context.server";
 import { aiConfigured } from "../lib/ai.server";
+import { storefrontUrl } from "../lib/shop.server";
+import { checkStorefrontPassword } from "../lib/storefront.server";
 import { DEFAULT_SETTINGS, type MetaTemplates } from "../lib/settings";
 import { LIMITS, PLACEHOLDERS, renderTemplate } from "../lib/templates";
 import { Checkbox, Grid, Select, TextArea, TextField } from "../components/fields";
@@ -61,6 +63,8 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
 };
 
 type Body = {
+  /** "testPassword" checks the password without saving anything. */
+  intent?: string;
   storefrontPassword?: string;
   clearPassword?: boolean;
   aiLanguage?: string;
@@ -72,9 +76,22 @@ type Body = {
   autoMode?: string;
 };
 
+const PASSWORD_MESSAGES = {
+  open: { ok: true, message: "Your store is open. No password is needed." },
+  unlocked: { ok: true, message: "The password opened your store." },
+  locked: { ok: false, message: "The password didn't open your store. Check it and try again." },
+  unreachable: { ok: false, message: "Couldn't reach your store. Try again in a moment." },
+} as const;
+
 export const action = async ({ request }: ActionFunctionArgs) => {
-  const { shop } = await adminContext(request);
+  const { shop, settings } = await adminContext(request);
   const body = await jsonBody<Body>(request);
+  if (body.intent === "testPassword") {
+    // Typed password first, otherwise the saved one. Nothing is saved here.
+    const password = body.storefrontPassword?.trim() || settings.storefrontPassword;
+    const result = PASSWORD_MESSAGES[await checkStorefrontPassword(storefrontUrl(shop), password)];
+    return { ok: result.ok, message: result.message, tested: true };
+  }
   const templates: Partial<MetaTemplates> = {};
   for (const { key } of TEMPLATE_FIELDS) {
     const value = body.templates?.[key];
@@ -93,12 +110,13 @@ export const action = async ({ request }: ActionFunctionArgs) => {
   if (body.clearPassword) patch.storefrontPassword = null;
   else if (body.storefrontPassword?.trim()) patch.storefrontPassword = body.storefrontPassword.trim();
   await saveSettings(shop, patch);
-  return { ok: true };
+  return { ok: true, message: "Settings saved", tested: false };
 };
 
 export default function Settings() {
   const data = useLoaderData<typeof loader>();
   const fetcher = useFetcher<typeof action>();
+  const tester = useFetcher<typeof action>();
   const [password, setPassword] = useState("");
   const [aiLanguage, setAiLanguage] = useState(data.aiLanguage);
   const [aiTone, setAiTone] = useState(data.aiTone);
@@ -108,6 +126,7 @@ export default function Settings() {
   const [autoAlt, setAutoAlt] = useState(data.autoAlt);
   const [autoMode, setAutoMode] = useState(data.autoMode);
   const saving = fetcher.state !== "idle";
+  const testing = tester.state !== "idle";
 
   useEffect(() => {
     if (fetcher.data?.ok) {
@@ -115,6 +134,10 @@ export default function Settings() {
       setPassword("");
     }
   }, [fetcher.data]);
+
+  useEffect(() => {
+    if (tester.data?.tested) shopify.toast.show(tester.data.message, { isError: !tester.data.ok });
+  }, [tester.data]);
 
   const save = (extra: Partial<Body> = {}) =>
     fetcher.submit(
@@ -141,13 +164,21 @@ export default function Settings() {
             onChange={setPassword}
             details={data.hasPassword ? "A password is saved. Enter a new one to replace it." : undefined}
           />
-          {data.hasPassword ? (
-            <s-box>
+          <s-stack direction="inline" gap="base">
+            <s-button
+              onClick={() => tester.submit({ intent: "testPassword", storefrontPassword: password }, { method: "post", encType: "application/json" })}
+              loading={testing || undefined}
+              disabled={!password.trim() && !data.hasPassword ? true : undefined}
+            >
+              Test password
+            </s-button>
+            {data.hasPassword ? (
               <s-button variant="tertiary" tone="critical" onClick={() => save({ clearPassword: true })}>
                 Remove saved password
               </s-button>
-            </s-box>
-          ) : null}
+            ) : null}
+          </s-stack>
+          <s-paragraph>Testing doesn't save anything. Leave the field empty to test the saved password.</s-paragraph>
         </s-stack>
       </s-section>
 

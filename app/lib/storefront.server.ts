@@ -97,6 +97,31 @@ export function retryAfterMs(header: string | null, attempt: number): number {
   return Math.min(30_000, Math.max(500, Number.isFinite(ms) ? ms : fallback));
 }
 
+export type PasswordCheck = "open" | "unlocked" | "locked" | "unreachable";
+
+/**
+ * Tries a storefront password once, without saving anything. "open": the store
+ * has no password (or it was removed). "unlocked": the password opened it.
+ * "locked": the password is missing or wrong.
+ */
+export async function checkStorefrontPassword(base: string, password?: string | null): Promise<PasswordCheck> {
+  const storefront = new Storefront(base, password);
+  const home = await storefront.get(base);
+  if (home.status === 0) return "unreachable";
+  if (!isPasswordPage(home.html, home.finalUrl)) return "open";
+  return (await storefront.unlock()) ? "unlocked" : "locked";
+}
+
+/**
+ * A Storefront that has unlocked a password store, so its answers are the real
+ * pages and not the password page (which answers 200 for every path).
+ */
+export async function unlockedStorefront(base: string, password?: string | null): Promise<Storefront> {
+  const storefront = new Storefront(base, password);
+  await storefront.unlock();
+  return storefront;
+}
+
 /** Shopify's password page: the store isn't open to crawlers. */
 export function isPasswordPage(html: string, finalUrl: string) {
   try {

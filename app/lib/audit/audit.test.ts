@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { parsePage } from "./parse";
 import { checkDuplicates, checkPage, pageScore, siteScore, summarize, topIssues, type Issue, type PageFacts } from "./rules";
-import { isPasswordPage, mapLimit, retryAfterMs, Storefront } from "../storefront.server";
+import { checkStorefrontPassword, isPasswordPage, mapLimit, retryAfterMs, Storefront, unlockedStorefront } from "../storefront.server";
 import type { Resource } from "../resources.server";
 
 vi.mock("../../db.server", () => ({ default: {} }));
@@ -248,6 +248,44 @@ describe("storefront fetching", () => {
     await sf.get("https://other.com/");
     expect(seen.at(-2)?.cookie).toBe("storefront_digest=abc");
     expect(seen.at(-1)?.cookie).toBeNull();
+  });
+
+  it("tells a right, wrong, missing or unneeded password apart", async () => {
+    const locked = (cookie: string | null) => (cookie ? "<body>home</body>" : '<body class="template-password">');
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (input: URL | string, init?: RequestInit) => {
+        if (init?.method === "POST") {
+          const body = String(init.body);
+          return body.includes("password=right")
+            ? new Response(null, { status: 302, headers: { "set-cookie": "storefront_digest=abc; path=/" } })
+            : new Response(null, { status: 302, headers: { location: "/password" } });
+        }
+        const cookie = new Headers(init?.headers).get("cookie");
+        return new Response(String(input).includes("open") ? "<body>home</body>" : locked(cookie), { status: 200 });
+      }),
+    );
+    expect(await checkStorefrontPassword("https://acme.com", "right")).toBe("unlocked");
+    expect(await checkStorefrontPassword("https://acme.com", "wrong")).toBe("locked");
+    expect(await checkStorefrontPassword("https://acme.com", null)).toBe("locked");
+    expect(await checkStorefrontPassword("https://open.example")).toBe("open");
+  });
+
+  it("checks 404s against the real pages of a password store", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (input: URL | string, init?: RequestInit) => {
+        const url = String(input);
+        if (init?.method === "POST") return new Response(null, { status: 302, headers: { "set-cookie": "storefront_digest=abc; path=/" } });
+        const cookie = new Headers(init?.headers).get("cookie");
+        if (!cookie) return new Response('<body class="template-password">', { status: 200 });
+        return new Response("gone", { status: url.endsWith("/missing") ? 404 : 200 });
+      }),
+    );
+    const sf = await unlockedStorefront("https://acme.com", "secret");
+    expect(await sf.status("https://acme.com/missing")).toBe(404);
+    // Without the unlock, the password page would answer 200 here.
+    expect(await new Storefront("https://acme.com", "secret").status("https://acme.com/missing")).toBe(200);
   });
 
   it("recognises Shopify's password page", () => {
