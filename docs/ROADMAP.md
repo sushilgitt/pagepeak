@@ -59,6 +59,7 @@ commit that finishes them.
 - [x] Image compression (sharp) with backup to Files + restore; SEO file names
 - [x] Speed embed: prefetch on press / hover / prerender by plan level, preconnect (theme "lazy images" left out: a deferred script runs after the browser has already fetched them)
 - [x] Core Web Vitals via PageSpeed Insights, before/after history
+- [x] Speed test for password-protected stores: Lighthouse in headless Chromium, unlocked with the storefront password (PageSpeed can't send one)
 
 ## Phase 7: Content & growth
 - [x] AI blog: keyword → outline → draft → publish, scheduling

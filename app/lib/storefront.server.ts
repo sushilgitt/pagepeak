@@ -48,6 +48,11 @@ export class Storefront {
     return !isPasswordPage(home.html, home.finalUrl);
   }
 
+  /** The Cookie header set by unlock(), for requests made outside this class. */
+  sessionCookie(): string {
+    return this.cookie;
+  }
+
   async get(url: string, method: "GET" | "HEAD" = "GET"): Promise<Fetched> {
     const started = Date.now();
     for (let attempt = 0; ; attempt++) {
@@ -105,11 +110,21 @@ export type PasswordCheck = "open" | "unlocked" | "locked" | "unreachable";
  * "locked": the password is missing or wrong.
  */
 export async function checkStorefrontPassword(base: string, password?: string | null): Promise<PasswordCheck> {
+  return (await storefrontSession(base, password)).state;
+}
+
+/**
+ * Unlocks a password store and returns the Cookie header that keeps it open,
+ * for a browser that loads the real pages (speed tests). Empty when no
+ * unlock was needed or it failed.
+ */
+export async function storefrontSession(base: string, password?: string | null): Promise<{ state: PasswordCheck; cookie: string }> {
   const storefront = new Storefront(base, password);
   const home = await storefront.get(base);
-  if (home.status === 0) return "unreachable";
-  if (!isPasswordPage(home.html, home.finalUrl)) return "open";
-  return (await storefront.unlock()) ? "unlocked" : "locked";
+  if (home.status === 0) return { state: "unreachable", cookie: "" };
+  if (!isPasswordPage(home.html, home.finalUrl)) return { state: "open", cookie: "" };
+  const unlocked = await storefront.unlock();
+  return { state: unlocked ? "unlocked" : "locked", cookie: unlocked ? storefront.sessionCookie() : "" };
 }
 
 /**

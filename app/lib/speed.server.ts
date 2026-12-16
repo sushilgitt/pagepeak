@@ -1,8 +1,11 @@
 import type { Prisma, SpeedTest } from "@prisma/client";
 import prisma from "../db.server";
 import { PermanentError, registerJob } from "./jobs.server";
+import { runLab } from "./lab.server";
 import { SPEED_PAGES, STRATEGIES, isPasswordRedirect, parsePsi, type PsiResult, type SpeedPage, type Strategy } from "./psi";
 import { absolute, listCollections, listProducts } from "./resources.server";
+import { storefrontSession } from "./storefront.server";
+import { readSettings } from "./settings";
 import { storefrontUrl, type AdminGraphql } from "./shop.server";
 
 /**
@@ -57,13 +60,25 @@ registerJob(SPEED_JOB, async (ctx) => {
   const { page } = ctx.job.payload as unknown as SpeedPayload;
   if (!SPEED_PAGES.includes(page)) throw new PermanentError("Unknown page type.");
   const url = await pageUrl(ctx.admin, ctx.shop, page);
+  // A password store can't be measured by PageSpeed (it only sees the password
+  // page), so it is measured in our own browser with the stored password.
+  const { storefrontPassword } = readSettings(ctx.shop.settings);
+  const session = await storefrontSession(storefrontUrl(ctx.shop), storefrontPassword);
+  if (session.state === "locked") {
+    throw new PermanentError(
+      storefrontPassword
+        ? "The storefront password in Settings didn't open the store. Check it and try again."
+        : "Your store is password protected. Add the storefront password in Settings so the speed test can measure your pages.",
+    );
+  }
+  const lab = session.state === "unlocked";
   await ctx.progress(0, STRATEGIES.length);
   const scores: Partial<Record<Strategy, number | null>> = {};
   for (let i = 0; i < STRATEGIES.length; i++) {
     if (await ctx.cancelled()) break;
     const strategy = STRATEGIES[i];
-    const result = await runPsi(url, strategy);
-    if (isPasswordRedirect(result.finalUrl)) {
+    const result = lab ? await runLab(url, strategy, session.cookie) : await runPsi(url, strategy);
+    if (!lab && isPasswordRedirect(result.finalUrl)) {
       throw new PermanentError(
         "Your store is password protected, so Google only sees the password page. Remove the password (Online Store → Preferences) to measure real pages.",
       );
