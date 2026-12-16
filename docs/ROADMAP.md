@@ -35,7 +35,7 @@ commit that finishes them.
 - [x] Audit pages charged up front, refunded on cancel/failure; last 10 audits kept
 - [x] Audit page: score, issues by rule, type filter, pagination, theme fix help, "Edit in Shopify" links
 - [x] Dashboard: score, trend, top issues, audit progress
-- [ ] "Fix" buttons into PagePeak's own editors (arrive with phases 3–6)
+- [x] "Fix" buttons into PagePeak's own editors (meta, alt, FAQs, structured data, redirects, speed)
 
 ## Phase 3: Meta tags & alt text
 - [x] Resource listing (products, collections, pages, articles) with SEO fields

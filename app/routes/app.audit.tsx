@@ -35,13 +35,16 @@ const FIX_PAGES: Partial<Record<FixArea, { label: string; path: string }>> = {
   alt: { label: "Fix alt text", path: "/app/alt" },
   schema: { label: "Set up structured data", path: "/app/schema" },
   links: { label: "Redirect it", path: "/app/links" },
+  content: { label: "Add FAQs", path: "/app/faq" },
+  speed: { label: "Check speed", path: "/app/speed" },
 };
 
 /** The fix link for one page: meta editor searched to the item, or the alt page. */
 function fixLink(area: FixArea | null, resourceType: string, title: string | null) {
   const page = area ? FIX_PAGES[area] : undefined;
   if (!page) return null;
-  if (area === "meta" && ["product", "collection", "page", "article"].includes(resourceType)) {
+  // The meta and FAQ editors both take type and q, so they open on the item.
+  if ((area === "meta" || area === "content") && ["product", "collection", "page", "article"].includes(resourceType)) {
     // Titles render as "Name | Store"; search by the name part.
     const name = (title ?? "").split(/\s[|–—-]\s/)[0].trim().slice(0, 60);
     return `${page.path}?type=${resourceType}${name ? `&q=${encodeURIComponent(name)}` : ""}`;
