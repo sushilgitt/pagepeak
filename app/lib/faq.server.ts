@@ -31,6 +31,42 @@ export function cleanFaqs(input: unknown): Faq[] {
     .slice(0, FAQ_MAX);
 }
 
+const FAQ_OWNER_TYPES = ["PRODUCT", "COLLECTION", "PAGE", "ARTICLE"] as const;
+
+/**
+ * The theme block reads the FAQ metafield in Liquid, and Shopify only exposes
+ * a metafield to the storefront once a definition with storefront access
+ * exists for it. Creates one per owner type; "already taken" counts as done,
+ * so this is safe to call on every save and FAQ page load.
+ */
+export async function ensureFaqDefinitions(admin: AdminGraphql) {
+  const results = await Promise.all(
+    FAQ_OWNER_TYPES.map((ownerType) =>
+      gql<{ metafieldDefinitionCreate: { userErrors: { code?: string | null; message: string }[] } }>(
+        admin,
+        `#graphql
+          mutation PagePeakFaqDefinition($definition: MetafieldDefinitionInput!) {
+            metafieldDefinitionCreate(definition: $definition) { userErrors { code field message } }
+          }`,
+        {
+          definition: {
+            name: "PagePeak FAQ",
+            namespace: "pagepeak",
+            key: "faq",
+            type: "json",
+            ownerType,
+            access: { storefront: "PUBLIC_READ" },
+          },
+        },
+      ),
+    ),
+  );
+  for (const result of results) {
+    const errors = result.metafieldDefinitionCreate.userErrors.filter((e) => e.code !== "TAKEN");
+    assertNoUserErrors(errors, "FAQ definition");
+  }
+}
+
 export async function readFaqs(admin: AdminGraphql, ownerId: string): Promise<Faq[]> {
   const data = await gql<{ node: { metafield?: { value: string } | null } | null }>(
     admin,
@@ -64,6 +100,7 @@ export async function saveFaqs(admin: AdminGraphql, ownerId: string, faqs: unkno
     assertNoUserErrors(data.metafieldsDelete.userErrors, "FAQ");
     return clean;
   }
+  await ensureFaqDefinitions(admin);
   const data = await gql<{ metafieldsSet: { userErrors: { message: string }[] } }>(
     admin,
     `#graphql

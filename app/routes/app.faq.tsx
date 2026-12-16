@@ -5,7 +5,7 @@ import { boundary } from "@shopify/shopify-app-react-router/server";
 import { blockLink } from "../lib/publish.server";
 import { adminContext, jsonBody } from "../lib/context.server";
 import { AiError, aiConfigured } from "../lib/ai.server";
-import { FAQ_MAX, generateFaqs, readFaqs, saveFaqs, type Faq } from "../lib/faq.server";
+import { ensureFaqDefinitions, FAQ_MAX, generateFaqs, readFaqs, saveFaqs, type Faq } from "../lib/faq.server";
 import { getResources } from "../lib/meta.server";
 import { AI_COST, hasFeature } from "../lib/plans";
 import { searchResources, type ResourceType } from "../lib/resources.server";
@@ -26,6 +26,8 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
   const type = typeFrom(params.get("type"));
   const q = params.get("q")?.trim() ?? "";
   const id = params.get("id");
+  // Makes FAQs readable by the theme block on stores that saved them before this existed.
+  await ensureFaqDefinitions(admin);
   const [items, selected] = await Promise.all([
     searchResources(admin, type, q, 100),
     id ? getResources(admin, [id]).then(async ([r]) => (r ? { id: r.id, title: r.title, faqs: await readFaqs(admin, r.id) } : null)) : null,
