@@ -27,7 +27,6 @@ export type SchemaSettings = {
   product: boolean;
   collection: boolean;
   article: boolean;
-  faq: boolean;
   localBusiness: boolean;
   /** Empty = the logo from the store's brand settings. */
   logo: string;
@@ -151,7 +150,6 @@ export const DEFAULT_SETTINGS: Settings = {
     product: true,
     collection: true,
     article: true,
-    faq: true,
     localBusiness: false,
     logo: "",
     sameAs: [],
@@ -260,7 +258,6 @@ export function cleanSchema(input: Partial<SchemaSettings> | undefined): SchemaS
     product: Boolean(s.product),
     collection: Boolean(s.collection),
     article: Boolean(s.article),
-    faq: Boolean(s.faq),
     localBusiness: Boolean(s.localBusiness),
     logo: /^https:\/\/\S+$/.test(logo) ? logo : "",
     sameAs: lines(s.sameAs, 20).filter((url) => /^https?:\/\/\S+$/.test(url)),

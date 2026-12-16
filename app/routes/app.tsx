@@ -30,7 +30,6 @@ export default function App() {
         <s-link href="/app/meta">Meta tags</s-link>
         <s-link href="/app/alt">Alt text</s-link>
         <s-link href="/app/schema">Structured data</s-link>
-        <s-link href="/app/faq">FAQs</s-link>
         <s-link href="/app/llms">llms.txt</s-link>
         <s-link href="/app/links">Links & redirects</s-link>
         <s-link href="/app/images">Images</s-link>

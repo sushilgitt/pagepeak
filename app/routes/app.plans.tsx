@@ -23,7 +23,7 @@ function planLines(def: PlanDef): string[] {
     `${limit(def.limits.auditPages)} audit pages / 30 days`,
     `${limit(def.limits.ai)} AI credits / 30 days`,
     `${limit(def.limits.images)} image compressions / 30 days`,
-    f.richSchema ? "Rich structured data (Product, FAQ, Article…)" : "Basic structured data",
+    f.richSchema ? "Rich structured data (Product, Article…)" : "Basic structured data",
     f.bulkMeta ? "Bulk meta tags & alt text (templates or AI)" : "Meta tags & alt text one at a time",
     ...(f.llmsTxt ? ["llms.txt for AI search"] : []),
     ...(f.autoRedirect ? ["Automatic 404 redirects"] : []),

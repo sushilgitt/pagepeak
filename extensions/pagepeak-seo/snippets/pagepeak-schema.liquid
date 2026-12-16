@@ -226,31 +226,3 @@
     </script>
   {%- endif -%}
 {%- endif -%}
-
-{%- if s.faq -%}
-  {%- case request.page_type -%}
-    {%- when 'product' -%}{%- assign faq = product.metafields.pagepeak.faq.value -%}
-    {%- when 'collection' -%}{%- assign faq = collection.metafields.pagepeak.faq.value -%}
-    {%- when 'page' -%}{%- assign faq = page.metafields.pagepeak.faq.value -%}
-    {%- when 'article' -%}{%- assign faq = article.metafields.pagepeak.faq.value -%}
-    {%- else -%}{%- assign faq = nil -%}
-  {%- endcase -%}
-  {%- if faq and faq.size > 0 -%}
-    <script type="application/ld+json">
-      {
-        "@context": "https://schema.org",
-        "@type": "FAQPage",
-        "mainEntity": [
-          {%- for item in faq limit: 20 -%}
-            {
-              "@type": "Question",
-              "name": {{ item.q | json }},
-              "acceptedAnswer": { "@type": "Answer", "text": {{ item.a | json }} }
-            }
-            {%- unless forloop.last -%},{%- endunless -%}
-          {%- endfor -%}
-        ]
-      }
-    </script>
-  {%- endif -%}
-{%- endif -%}

@@ -1,6 +1,6 @@
 /**
  * Phase 4 storefront pieces: the config the theme embed reads, embed detection,
- * llms.txt rendering, FAQ cleaning, and the JSON-LD snippet itself, rendered
+ * llms.txt rendering, and the JSON-LD snippet itself, rendered
  * with liquidjs against mock pages so every <script> must parse as JSON.
  */
 import { fileURLToPath } from "node:url";
@@ -13,13 +13,12 @@ vi.mock("../db.server", () => ({ default: {} }));
 vi.mock("../shopify.server", () => ({ unauthenticated: {} }));
 const { storefrontConfig, configHash, embedEnabled } = await import("./publish.server");
 const { renderLlms } = await import("./llms.server");
-const { cleanFaqs } = await import("./faq.server");
 
 describe("storefrontConfig", () => {
   it("switches paid types off on the Free plan", () => {
     const { schema } = storefrontConfig({ plan: "FREE", settings: {} });
-    expect(schema).toMatchObject({ organization: true, website: true, breadcrumbs: true, product: false, collection: false, article: false, faq: false, localBusiness: false });
-    expect(storefrontConfig({ plan: "PRO", settings: {} }).schema).toMatchObject({ product: true, collection: true, article: true, faq: true });
+    expect(schema).toMatchObject({ organization: true, website: true, breadcrumbs: true, product: false, collection: false, article: false, localBusiness: false });
+    expect(storefrontConfig({ plan: "PRO", settings: {} }).schema).toMatchObject({ product: true, collection: true, article: true });
   });
 
   it("only adds local business data with a street address", () => {
@@ -67,14 +66,6 @@ describe("cleanSchema", () => {
     expect(s.business.country).toBe("US");
     expect(s.business.openingHours).toEqual(["Mo-Fr 09:00-18:00"]);
     expect(cleanSchema(undefined).organization).toBe(false);
-  });
-});
-
-describe("cleanFaqs", () => {
-  it("drops half-filled items and caps the list", () => {
-    expect(cleanFaqs([{ q: " Q? ", a: " A. " }, { q: "No answer", a: "" }, { a: "no question" }, null])).toEqual([{ q: "Q?", a: "A." }]);
-    expect(cleanFaqs(Array.from({ length: 30 }, (_, i) => ({ q: `q${i}`, a: "a" })))).toHaveLength(20);
-    expect(cleanFaqs("nope")).toEqual([]);
   });
 });
 
@@ -187,10 +178,9 @@ const product = {
   ],
   metafields: {
     reviews: { rating: { value: { rating: 4.5, scale_max: 5, scale_min: 1 } }, rating_count: { value: 12 } },
-    pagepeak: { faq: { value: [{ q: "Is it soft?", a: 'Very "soft".' }] } },
   },
 };
-const allOn = { organization: true, website: true, breadcrumbs: true, product: true, collection: true, article: true, faq: true, localBusiness: true, logo: "", sameAs: ["https://instagram.com/acme"], business: { ...DEFAULT_SETTINGS.schema.business, street: "1 Main St", city: "Town", openingHours: ["Mo-Fr 09:00-18:00"] } };
+const allOn = { organization: true, website: true, breadcrumbs: true, product: true, collection: true, article: true, localBusiness: true, logo: "", sameAs: ["https://instagram.com/acme"], business: { ...DEFAULT_SETTINGS.schema.business, street: "1 Main St", city: "Town", openingHours: ["Mo-Fr 09:00-18:00"] } };
 
 async function jsonLd(vars: Record<string, unknown>) {
   const html = await engine().renderFile("pagepeak-schema", { ...base, ...vars, s: allOn });
@@ -211,9 +201,9 @@ describe("pagepeak-schema.liquid", () => {
     expect(target.urlTemplate).toMatch(/\/search\?q=\{search_term_string\}$/);
   });
 
-  it("product page: Product with offers, GTIN and rating; breadcrumbs; FAQ", async () => {
+  it("product page: Product with offers, GTIN and rating; breadcrumbs", async () => {
     const items = await jsonLd({ request: { ...base.request, page_type: "product" }, product, collection: { title: "Shirts", url: "/collections/shirts" } });
-    expect(items.map((i) => i["@type"])).toEqual(["Product", "BreadcrumbList", "FAQPage"]);
+    expect(items.map((i) => i["@type"])).toEqual(["Product", "BreadcrumbList"]);
     const p = items[0] as unknown as Record<string, unknown> & { offers: Record<string, unknown>[] };
     expect(p.name).toBe('Tee "Classic" </script>');
     expect(p.gtin13).toBe("0123456789012");
@@ -247,17 +237,6 @@ describe("pagepeak-schema.liquid", () => {
     expect(a.map((i) => i["@type"])).toEqual(["BlogPosting", "BreadcrumbList"]);
   });
 
-  it("FAQ block escapes the questions", async () => {
-    const html = await engine().parseAndRender(await import("node:fs").then((fs) => fs.readFileSync(`${extension}blocks/faq.liquid`, "utf8")), {
-      ...base,
-      request: { page_type: "product" },
-      product: { ...product, metafields: { pagepeak: { faq: { value: [{ q: "<b>Q</b>", a: "line1\nline2" }] } } } },
-      block: { settings: { heading: "FAQ", open_first: true }, shopify_attributes: "" },
-    });
-    expect(html).toContain("&lt;b&gt;Q&lt;/b&gt;");
-    expect(html).toContain("line1<br>line2");
-    expect(html).toContain(" open>");
-  });
 });
 
 describe("pagepeak-seo.liquid embed", () => {

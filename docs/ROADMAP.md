@@ -35,7 +35,7 @@ commit that finishes them.
 - [x] Audit pages charged up front, refunded on cancel/failure; last 10 audits kept
 - [x] Audit page: score, issues by rule, type filter, pagination, theme fix help, "Edit in Shopify" links
 - [x] Dashboard: score, trend, top issues, audit progress
-- [x] "Fix" buttons into PagePeak's own editors (meta, alt, FAQs, structured data, redirects, speed)
+- [x] "Fix" buttons into PagePeak's own editors (meta, alt, structured data, redirects, speed)
 
 ## Phase 3: Meta tags & alt text
 - [x] Resource listing (products, collections, pages, articles) with SEO fields
@@ -46,10 +46,10 @@ commit that finishes them.
 
 ## Phase 4: Storefront: structured data, llms.txt, FAQs
 - [x] Theme app extension (app embed) reading `app.metafields.pagepeak.config`
-- [x] JSON-LD: Organization, WebSite+SearchAction, Product (+reviews), Breadcrumb, Article, Collection, FAQ, LocalBusiness
+- [x] JSON-LD: Organization, WebSite+SearchAction, Product (+reviews), Breadcrumb, Article, Collection, LocalBusiness
 - [x] Embed status detection + deep link to the theme editor
 - [x] llms.txt via app proxy
-- [x] Product FAQs (AI draft + editor) → FAQPage JSON-LD
+- [ ] ~~Product FAQs (AI draft + editor) → FAQPage JSON-LD~~ removed at the owner's request (2026-12-16)
 
 ## Phase 5: Links & redirects
 - [x] Broken links list, one-click redirects (`urlRedirectCreate`)

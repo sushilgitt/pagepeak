@@ -12,7 +12,7 @@ import { usageFor } from "../lib/usage.server";
 import { AUDIT_JOB, latestAudits } from "../lib/audit/audit.server";
 import { topIssues } from "../lib/audit/rules";
 import { activeJob, jobView } from "../lib/jobs.server";
-import { blockLink, embedLink, embedStatus } from "../lib/publish.server";
+import { embedLink, embedStatus } from "../lib/publish.server";
 import { JobProgress, Meter as MeterBar, ScoreRing } from "../components/JobProgress";
 import { PlanButton } from "../components/PlanButton";
 
@@ -56,7 +56,6 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
     embedOn: embed.on,
     embedTheme: embed.theme,
     embedUrl: embedLink(shop.domain),
-    faqBlockUrl: blockLink(shop.domain, "faq"),
     speedTested: speedTests > 0,
     googleAvailable: googleConfigured(),
     googleConnected: Boolean(google?.refreshToken),
@@ -165,8 +164,8 @@ type StepDef = { id: string; done: boolean; title: string; body: string; action?
 
 /**
  * First-run guide. Each step says what to do and why, with a link that goes
- * straight there (the theme editor deep links switch on the embed or add the
- * FAQ block for the merchant to save). Dismissible; it comes back from the
+ * straight there (the theme editor deep link switches on the embed for the
+ * merchant to save). Dismissible; it comes back from the
  * link under the usage card.
  */
 function Onboarding({ d }: { d: Data }) {
@@ -216,14 +215,6 @@ function Onboarding({ d }: { d: Data }) {
           },
         ]
       : []),
-    {
-      id: "faq",
-      done: false,
-      optional: true,
-      title: "Show FAQs on product pages (optional)",
-      body: "Write FAQs on the FAQs page, then add the FAQ (PagePeak) block to your product template: the button opens the theme editor with the block added to the main product section. Move it where you like and click Save.",
-      action: { label: "Add FAQ block", href: d.faqBlockUrl, external: true },
-    },
   ];
   const required = steps.filter((s) => !s.optional);
   const done = required.filter((s) => s.done).length;

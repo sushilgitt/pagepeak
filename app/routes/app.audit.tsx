@@ -25,7 +25,7 @@ const THEME_HELP: Partial<Record<RuleId, string>> = {
   schema_invalid: "Usually a theme or another app outputs broken JSON-LD. Check the page in Google's Rich Results Test; PagePeak's own data comes from its app embed.",
   alt_missing: "Every product image needs alt text. Fill it in bulk with a template or AI. Theme images (banners, logos) are edited in the theme editor.",
   html_heavy: "Large pages are usually caused by many sections or apps injecting markup. Remove unused sections and apps.",
-  thin_content: "Add helpful, original text: what it is, who it's for, materials, sizing, care, FAQs.",
+  thin_content: "Add helpful, original text: what it is, who it's for, materials, sizing and care.",
   title_long: "Search results show about 60 characters. Shorten the SEO title, or check whether your theme appends the store name.",
 };
 
@@ -35,7 +35,6 @@ const FIX_PAGES: Partial<Record<FixArea, { label: string; path: string }>> = {
   alt: { label: "Fix alt text", path: "/app/alt" },
   schema: { label: "Set up structured data", path: "/app/schema" },
   links: { label: "Redirect it", path: "/app/links" },
-  content: { label: "Add FAQs", path: "/app/faq" },
   speed: { label: "Check speed", path: "/app/speed" },
 };
 
@@ -43,8 +42,7 @@ const FIX_PAGES: Partial<Record<FixArea, { label: string; path: string }>> = {
 function fixLink(area: FixArea | null, resourceType: string, title: string | null) {
   const page = area ? FIX_PAGES[area] : undefined;
   if (!page) return null;
-  // The meta and FAQ editors both take type and q, so they open on the item.
-  if ((area === "meta" || area === "content") && ["product", "collection", "page", "article"].includes(resourceType)) {
+  if (area === "meta" && ["product", "collection", "page", "article"].includes(resourceType)) {
     // Titles render as "Name | Store"; search by the name part.
     const name = (title ?? "").split(/\s[|–—-]\s/)[0].trim().slice(0, 60);
     return `${page.path}?type=${resourceType}${name ? `&q=${encodeURIComponent(name)}` : ""}`;

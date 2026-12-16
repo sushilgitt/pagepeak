@@ -28,7 +28,6 @@ export function storefrontConfig(shop: Pick<Shop, "plan" | "settings">) {
       product: rich && schema.product,
       collection: rich && schema.collection,
       article: rich && schema.article,
-      faq: rich && schema.faq,
       // Without a street address a LocalBusiness item is invalid, so it stays off.
       localBusiness: rich && schema.localBusiness && Boolean(business.street.trim()),
       logo: schema.logo.trim(),
@@ -147,9 +146,3 @@ export function embedLink(shopDomain: string) {
   return `https://admin.shopify.com/store/${store}/themes/current/editor?context=apps&activateAppId=${process.env.SHOPIFY_API_KEY ?? ""}/${EMBED_HANDLE}`;
 }
 
-/** Opens the theme editor on a template with one of our app blocks added to its main section, ready to place and save. */
-export function blockLink(shopDomain: string, block: "faq", template = "product") {
-  const store = shopDomain.replace(/\.myshopify\.com$/, "");
-  const query = new URLSearchParams({ template, addAppBlockId: `${process.env.SHOPIFY_API_KEY ?? ""}/${block}`, target: "mainSection" });
-  return `https://admin.shopify.com/store/${store}/themes/current/editor?${query}`;
-}

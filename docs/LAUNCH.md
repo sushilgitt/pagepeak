@@ -9,7 +9,7 @@ Set these in `.env` on the server (see README for all variables):
 
 | Variable | Why |
 | --- | --- |
-| `PAGEPEAK_AI_KEY` | Every AI feature (meta tags, alt text, FAQs, blog, visibility, translations, competitor insights). Without it merchants see "AI writing isn't available right now". |
+| `PAGEPEAK_AI_KEY` | Every AI feature (meta tags, alt text, blog, visibility, translations, competitor insights). Without it merchants see "AI writing isn't available right now". |
 | `PAGEPEAK_SUPPORT_EMAIL` | Shown in the privacy policy (`/privacy`). Use a support mailbox, not a personal address. |
 | `PAGEPEAK_COMPANY` | Legal name of the operator, shown in the privacy policy. |
 | `PAGEPEAK_GOOGLE_CLIENT_ID` / `PAGEPEAK_GOOGLE_CLIENT_SECRET` | Search Console. Google Cloud OAuth client ("Web application"), redirect URI `https://<APP_HOST>/google/callback`, Search Console API enabled. Google's OAuth consent screen must be published (and, for the `webmasters.readonly` scope, verified) before other Google accounts can connect. |
@@ -101,7 +101,7 @@ Check by hand before submitting:
 In place: embedded app, Polaris web components, App Bridge, theme app
 extension only, mandatory privacy webhooks, managed pricing, GraphQL only,
 setup guide, small storefront footprint (one deferred 1.3 KB gzipped script,
-inline JSON-LD, no stylesheets on pages without the FAQ block, nothing loaded
+inline JSON-LD, no stylesheets, nothing loaded
 in the theme editor).
 
 Measured by Shopify after launch (check the current thresholds on

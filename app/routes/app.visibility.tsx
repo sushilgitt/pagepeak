@@ -83,7 +83,7 @@ export default function Visibility() {
         <s-stack gap="base">
           <s-paragraph>
             More and more shoppers ask AI assistants what to buy. PagePeak asks an AI assistant with live web search the questions
-            your customers ask and checks whether the answer links to or names your store. Structured data, llms.txt, FAQs and
+            your customers ask and checks whether the answer links to or names your store. Structured data, llms.txt and
             articles all help it find you.
           </s-paragraph>
           {d.report.share !== null ? (

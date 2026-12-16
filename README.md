@@ -17,7 +17,7 @@ npm run dev            # shopify app dev: tunnel, migrations, dev server
 ## Storefront
 
 - **Theme app extension** `extensions/pagepeak-seo`: the *PagePeak SEO* app
-  embed (JSON-LD) and the *FAQ (PagePeak)* section block. Merchants switch the
+  embed (JSON-LD). Merchants switch the
   embed on in the theme editor; the admin links there and detects it.
 - **App proxy** `/apps/pagepeak/llms.txt`; the llms.txt page can add a
   `/llms.txt` URL redirect to it. `/apps/pagepeak/404` receives the embed's

@@ -113,7 +113,6 @@ export function planWith(feature: Feature): Plan {
 export const AI_COST = {
   meta: 1,
   alt: 1,
-  faq: 2,
   rewrite: 3,
   outline: 2,
   article: 10,

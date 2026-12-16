@@ -16,7 +16,7 @@ PagePeak checks every page of your store the way search engines and AI assistant
 ## Feature list
 - SEO audit of every page and internal link, with what to fix first
 - Bulk meta tags and image alt text with templates or AI
-- Structured data (Product, FAQ, Article, Breadcrumbs) and llms.txt for AI search
+- Structured data (Product, Article, Breadcrumbs) and llms.txt for AI search
 - Broken link finder, 404 log and automatic redirects
 - Image compression with one-click restore, and faster page loads
 - AI blog articles, Search Console rankings and AI visibility checks

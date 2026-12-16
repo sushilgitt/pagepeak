@@ -72,7 +72,7 @@ export default function Privacy() {
           embed sends the missing page's path and the referring page (without its query string). PagePeak does not set cookies or collect
           IP addresses or visitor identifiers.
         </li>
-        <li>Content you create in the app: blog drafts, FAQ drafts, AI visibility check results and competitor analyses.</li>
+        <li>Content you create in the app: blog drafts, AI visibility check results and competitor analyses.</li>
         <li>
           Google Search Console, if you connect it: the email address of the Google account you connected, an encrypted access token, the
           Search Console property you chose, and daily search statistics for the keywords you track. Google aggregates Search Console data,

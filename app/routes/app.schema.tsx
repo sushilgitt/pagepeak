@@ -37,7 +37,6 @@ const TYPES: { key: keyof SchemaSettings; label: string; details: string; rich?:
   { key: "product", label: "Product", details: "Price, availability, brand, SKU/GTIN and review stars.", rich: true },
   { key: "collection", label: "Collection", details: "The products listed on collection pages.", rich: true },
   { key: "article", label: "Blog post", details: "Headline, author, dates and image of blog posts.", rich: true },
-  { key: "faq", label: "FAQ", details: "The questions you write on the FAQs page.", rich: true },
   { key: "localBusiness", label: "Local business", details: "Address, phone and opening hours of a physical store.", rich: true },
 ];
 
@@ -111,7 +110,7 @@ export default function StructuredData() {
               />
             );
           })}
-          {!d.rich ? <s-link href="/app/plans">Upgrade to add Product, Collection, Blog post, FAQ and Local business data</s-link> : null}
+          {!d.rich ? <s-link href="/app/plans">Upgrade to add Product, Collection, Blog post and Local business data</s-link> : null}
         </s-stack>
       </s-section>
 
