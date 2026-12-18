@@ -179,6 +179,30 @@ describe.skipIf(!enabled)("images and speed end to end", async () => {
     ]);
   });
 
+  it("measures in the lab when PageSpeed has no quota left", async () => {
+    speed.setPsiFetchForTests(async () => Response.json({ error: { message: "Quota exceeded" } }, { status: 429 }));
+    const labRuns: string[] = [];
+    speed.setLabForTests(async (url, strategy, cookie) => {
+      labRuns.push(`${strategy}:${cookie}`);
+      return { finalUrl: url, score: 70, lcpMs: 2000, cls: 0, tbtMs: 100, fcpMs: 900, siMs: 1500, field: null };
+    });
+    const job = await run(speed.SPEED_JOB, { page: "home" });
+    expect(job.status).toBe("DONE");
+    expect(job.result).toMatchObject({ scores: { mobile: 70, desktop: 70 } });
+    // No store cookie on an open store; desktop goes straight to the lab.
+    expect(labRuns).toEqual(["mobile:", "desktop:"]);
+  });
+
+  it("shows the PageSpeed message when the lab fails too", async () => {
+    speed.setPsiFetchForTests(async () => Response.json({ error: { message: "Quota exceeded" } }, { status: 429 }));
+    speed.setLabForTests(async () => {
+      throw new Error("no browser");
+    });
+    const job = await run(speed.SPEED_JOB, { page: "home" });
+    expect(job.status).toBe("FAILED");
+    expect(job.error).toMatch(/PageSpeed service is busy/);
+  });
+
   it("stops with a clear message on a locked store", async () => {
     speed.setPsiFetchForTests(async () => Response.json({ lighthouseResult: { finalDisplayedUrl: "https://acme.com/password", categories: { performance: { score: 1 } } } }));
     const job = await run(speed.SPEED_JOB, { page: "home" });

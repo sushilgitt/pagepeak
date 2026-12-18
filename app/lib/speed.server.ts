@@ -25,6 +25,31 @@ export function setPsiFetchForTests(fn: typeof fetchPsi) {
   fetchPsi = fn;
 }
 
+let lab: typeof runLab = runLab;
+/** Tests replace the browser run. */
+export function setLabForTests(fn: typeof runLab) {
+  lab = fn;
+}
+
+/**
+ * PageSpeed first; when Google refuses (no quota left, bad key, an outage) the
+ * page is measured in our own browser instead, so a test never depends on
+ * Google's quota. If that fails too, the PageSpeed error is the one shown.
+ */
+export async function measurePublic(url: string, strategy: Strategy): Promise<{ result: PsiResult; viaLab: boolean }> {
+  try {
+    return { result: await runPsi(url, strategy), viaLab: false };
+  } catch (psiError) {
+    console.warn(`PageSpeed failed for ${url}; measuring in the lab instead`, psiError instanceof Error ? psiError.message : psiError);
+    try {
+      return { result: await lab(url, strategy, ""), viaLab: true };
+    } catch (labError) {
+      console.error(`Lab speed test failed for ${url}`, labError);
+      throw psiError;
+    }
+  }
+}
+
 export async function runPsi(url: string, strategy: Strategy): Promise<PsiResult> {
   const query = new URLSearchParams({ url, strategy, category: "performance" });
   if (process.env.PAGEPEAK_PSI_KEY) query.set("key", process.env.PAGEPEAK_PSI_KEY);
@@ -71,14 +96,21 @@ registerJob(SPEED_JOB, async (ctx) => {
         : "Your store is password protected. Add the storefront password in Settings so the speed test can measure your pages.",
     );
   }
-  const lab = session.state === "unlocked";
+  // Once one device was measured in the lab, the other is too: the two engines' scores don't compare.
+  let useLab = session.state === "unlocked";
   await ctx.progress(0, STRATEGIES.length);
   const scores: Partial<Record<Strategy, number | null>> = {};
   for (let i = 0; i < STRATEGIES.length; i++) {
     if (await ctx.cancelled()) break;
     const strategy = STRATEGIES[i];
-    const result = lab ? await runLab(url, strategy, session.cookie) : await runPsi(url, strategy);
-    if (!lab && isPasswordRedirect(result.finalUrl)) {
+    let result: PsiResult;
+    if (useLab) result = await lab(url, strategy, session.cookie);
+    else {
+      const measured = await measurePublic(url, strategy);
+      result = measured.result;
+      useLab = measured.viaLab;
+    }
+    if (session.state !== "unlocked" && isPasswordRedirect(result.finalUrl)) {
       throw new PermanentError(
         "Your store is password protected, so Google only sees the password page. Remove the password (Online Store → Preferences) to measure real pages.",
       );
