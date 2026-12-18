@@ -30,6 +30,13 @@ url = "https://pagepeak.77-216-167-173.sslip.io/proxy"
 subpath = "pagepeak"
 prefix = "apps"
 
+[network_access]
+# Outside servers the storefront code (app embed, app proxy pages) contacts.
+# None: the embed only calls the shop's own domain (/apps/pagepeak/*) and
+# Shopify's CDN, which must not be listed. Add an origin here before the
+# embed ever loads from or posts to another host.
+allowed_sources = []
+
 [webhooks]
 # Keep in step with apiVersion in app/shopify.server.ts.
 api_version = "2026-07"

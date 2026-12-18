@@ -79,7 +79,7 @@ Fixed in phase 8:
 - 5.1.1: audit hints and the Indexing page no longer tell merchants to edit
   theme code.
 - 5.1.3: setup guide on the dashboard with theme-editor deep links for the
-  app embed and the FAQ block; step-by-step instructions on the FAQs page.
+  app embed.
 - Merchant-facing messages no longer name server environment variables.
 
 Passing in code: session-token auth through the React Router app package
