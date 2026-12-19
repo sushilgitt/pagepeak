@@ -14,13 +14,13 @@ const SUPPORT_EMAIL = "admin@pagepeak.shop";
 
 export const loader = (_: LoaderFunctionArgs) => ({
   email: process.env.PAGEPEAK_SUPPORT_EMAIL?.trim() || SUPPORT_EMAIL,
-  viaOpenRouter: aiEndpoint().openRouter,
+  aiProvider: aiEndpoint().openAi ? "OpenAI" : aiEndpoint().openRouter ? "Anthropic Claude, reached through the OpenRouter AI gateway" : "Anthropic Claude",
 });
 
 export const meta: MetaFunction = () => [{ title: "PagePeak Privacy Policy" }, { name: "description", content: "How PagePeak accesses, uses, stores and deletes Shopify store data." }];
 
 export default function Privacy() {
-  const { email, viaOpenRouter } = useLoaderData<typeof loader>();
+  const { email, aiProvider } = useLoaderData<typeof loader>();
   const contact = <a href={`mailto:${email}`}>{email}</a>;
   return (
     <main style={{ fontFamily: "Inter, system-ui, sans-serif", maxWidth: 760, margin: "48px auto", padding: "0 24px", lineHeight: 1.6, color: "#303030" }}>
@@ -90,7 +90,7 @@ export default function Privacy() {
       <h2>4. Third-party services</h2>
       <ul>
         <li>
-          <strong>AI processing (Anthropic Claude{viaOpenRouter ? ", reached through the OpenRouter AI gateway" : ""}):</strong> when you
+          <strong>AI processing ({aiProvider}):</strong> when you
           use an AI feature, the store content it needs is sent to the AI model to produce the text, for example a product's title and
           description, or an image for alt text. AI visibility checks send the AI assistant shopper-style questions about your store's
           market.

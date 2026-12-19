@@ -38,7 +38,7 @@ npx shopify theme check --path extensions/pagepeak-seo
 |---|---|
 | `SHOPIFY_API_KEY`, `SHOPIFY_API_SECRET`, `SHOPIFY_APP_URL`, `SCOPES` | set by `shopify app dev`; in production from the Partner dashboard (`SCOPES` must match `shopify.app.toml`) |
 | `DATABASE_URL` | Postgres |
-| `PAGEPEAK_AI_KEY` | Anthropic API key (or `ANTHROPIC_API_KEY`) |
+| `PAGEPEAK_AI_KEY` | Anthropic API key (or `ANTHROPIC_API_KEY`), or an OpenAI key (`sk-proj-…`, `sk-svcacct-…`), which switches every AI feature to OpenAI's Responses API. `PAGEPEAK_AI_PROVIDER=openai` / `anthropic` forces the choice. With OpenAI set the models too, e.g. `PAGEPEAK_AI_MODEL=gpt-5.4-mini` and `PAGEPEAK_AI_MODEL_BIG=gpt-5.5` (default `gpt-5.4-mini` for both) |
 | `PAGEPEAK_AI_BASE_URL` | optional Anthropic-compatible gateway; OpenRouter keys (`sk-or-…`) use `https://openrouter.ai/api` automatically. Model ids are then OpenRouter's, e.g. `PAGEPEAK_AI_MODEL=anthropic/claude-haiku-5.5`, and web search (AI visibility sources) is unavailable |
 | `PAGEPEAK_AI_MODEL`, `PAGEPEAK_AI_MODEL_BIG` | fast and advanced model; which plan gets which is `aiModel` in `plans.ts` (default `claude-opus-5-5`; BIG falls back to the fast one) |
 | `PAGEPEAK_GOOGLE_CLIENT_ID` / `PAGEPEAK_GOOGLE_CLIENT_SECRET` | Google OAuth client ("Web application") for Search Console; authorized redirect URI `{SHOPIFY_APP_URL}/google/callback`, Search Console API enabled. Without it the Rankings page explains the setup |

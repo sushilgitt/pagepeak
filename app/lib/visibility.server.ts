@@ -1,6 +1,6 @@
 import type { Shop, VisibilityCheck } from "@prisma/client";
 import prisma from "../db.server";
-import { AiError, askJson, askWithSearch, type Source } from "./ai.server";
+import { AiError, aiEndpoint, askJson, askWithSearch, type Source } from "./ai.server";
 import { PermanentError, registerJob } from "./jobs.server";
 import { AI_COST } from "./plans";
 import { listCollections, listProducts } from "./resources.server";
@@ -84,7 +84,7 @@ export async function checkPrompt(shop: Shop, prompt: string): Promise<Visibilit
       data: {
         shopId: shop.id,
         prompt,
-        engine: ENGINE,
+        engine: aiEndpoint().openAi ? "openai-web" : ENGINE,
         mentioned: Boolean(matchedBy),
         matchedBy,
         answer: answer.text.slice(0, ANSWER_MAX),

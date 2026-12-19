@@ -4,13 +4,18 @@ import { AI_UNAVAILABLE } from "./messages";
 import { PLANS } from "./plans";
 
 /**
- * The one place PagePeak talks to a language model (Claude, via the official
- * SDK). Feature modules ask for JSON matching a schema and never see the API.
+ * The one place PagePeak talks to a language model: Claude through the
+ * official SDK, or OpenAI through its Responses API. Feature modules ask for
+ * JSON matching a schema and never see the API.
  *
- *   PAGEPEAK_AI_KEY        API key (ANTHROPIC_API_KEY is honoured too)
+ *   PAGEPEAK_AI_KEY        API key (ANTHROPIC_API_KEY is honoured too). An
+ *                          OpenAI key (sk-proj-…, sk-svcacct-…) selects OpenAI.
+ *   PAGEPEAK_AI_PROVIDER   optional: "openai" or "anthropic", when the key's
+ *                          prefix doesn't say which
  *   PAGEPEAK_AI_BASE_URL   optional Anthropic-compatible gateway, e.g.
  *                          https://openrouter.ai/api (used automatically for
- *                          OpenRouter keys, which start with sk-or-)
+ *                          OpenRouter keys, which start with sk-or-). With
+ *                          OpenAI: an OpenAI-compatible base URL ending in /v1
  *   PAGEPEAK_AI_MODEL      the fast, cheap model (Free plan; short texts on Pro)
  *   PAGEPEAK_AI_MODEL_BIG  the advanced model (long texts on Pro; all of Premium)
  *                          Falls back to PAGEPEAK_AI_MODEL when unset.
@@ -24,6 +29,7 @@ import { PLANS } from "./plans";
 export class AiError extends Error {}
 
 const OPENROUTER_URL = "https://openrouter.ai/api";
+const OPENAI_URL = "https://api.openai.com/v1";
 
 const env = (name: string) => (process.env[name] || "").trim();
 
@@ -31,16 +37,28 @@ export function aiConfigured() {
   return Boolean(env("PAGEPEAK_AI_KEY") || env("ANTHROPIC_API_KEY"));
 }
 
-/** Where requests go: Anthropic directly, or a gateway such as OpenRouter. */
-export function aiEndpoint(vars: Record<string, string | undefined> = process.env) {
+/** Where requests go: Anthropic directly, a gateway such as OpenRouter, or OpenAI. */
+export function aiEndpoint(vars: Record<string, string | undefined> = process.env): {
+  key: string;
+  baseURL: string | undefined;
+  openRouter: boolean;
+  openAi: boolean;
+  defaultModel: string;
+} {
   const get = (name: string) => (vars[name] || "").trim();
   const key = get("PAGEPEAK_AI_KEY") || get("ANTHROPIC_API_KEY");
-  const baseURL = get("PAGEPEAK_AI_BASE_URL").replace(/\/+$/, "") || (key.startsWith("sk-or-") ? OPENROUTER_URL : "");
+  const explicit = get("PAGEPEAK_AI_BASE_URL").replace(/\/+$/, "");
+  const provider = get("PAGEPEAK_AI_PROVIDER").toLowerCase();
+  // OpenAI keys start with sk- too, but never with Anthropic's or OpenRouter's prefix.
+  const openAi = provider ? provider.startsWith("openai") : !explicit && /^sk-(?!ant-|or-)/.test(key);
+  if (openAi) return { key, baseURL: explicit || OPENAI_URL, openRouter: false, openAi: true, defaultModel: "gpt-5.4-mini" };
+  const baseURL = explicit || (key.startsWith("sk-or-") ? OPENROUTER_URL : "");
   const openRouter = /(^|\.)openrouter\.ai(\/|$|:)/.test(baseURL.replace(/^https?:\/\//, ""));
   return {
     key,
     baseURL: baseURL || undefined,
     openRouter,
+    openAi: false,
     defaultModel: openRouter ? "anthropic/claude-opus-5.5" : "claude-opus-5-5",
   };
 }
@@ -101,6 +119,7 @@ export interface AskOptions {
 export async function askJson<T>(options: AskOptions): Promise<T> {
   const big = options.size === "big";
   const model = modelFor(options.plan, options.size ?? "small");
+  if (aiEndpoint().openAi) return openAiJson<T>(options, model);
   const content: Anthropic.Beta.BetaContentBlockParam[] = [
     ...(options.images ?? []).map((image) => ({
       type: "image" as const,
@@ -196,6 +215,7 @@ const MAX_CONTINUES = 3;
  */
 export async function askWithSearch(options: { plan: Plan; system: string; user: string; maxSearches?: number; timeout?: number }): Promise<SearchAnswer> {
   const model = modelFor(options.plan, "small");
+  if (aiEndpoint().openAi) return openAiSearch(options, model);
   const messages: Anthropic.MessageParam[] = [{ role: "user", content: options.user }];
   const blocks: Anthropic.ContentBlock[] = [];
   try {
@@ -241,4 +261,149 @@ export function collectAnswer(blocks: Anthropic.ContentBlock[]): SearchAnswer {
   const seen = new Set<string>();
   const sources = [...cited, ...found].filter((s) => (seen.has(s.url) ? false : (seen.add(s.url), true)));
   return { text: text.trim(), sources };
+}
+
+// ---------------------------------------------------------------------------
+// OpenAI (Responses API)
+
+type OpenAiPart = { type: string; text?: string; refusal?: string; annotations?: { type: string; url?: string; title?: string }[] };
+export type OpenAiResponse = {
+  status?: string;
+  incomplete_details?: { reason?: string } | null;
+  error?: { code?: string; message?: string } | null;
+  output?: { type: string; content?: OpenAiPart[] }[];
+};
+
+/** Models that take a reasoning effort (GPT-5 and later, and the o-series). */
+const OPENAI_REASONING = /^(gpt-[5-9]|o\d)/;
+const OPENAI_RETRIES = 2;
+
+/**
+ * One Responses API call. Streamed, so a long article never waits minutes for
+ * the first byte; the last event carries the whole response.
+ */
+async function openAiRequest(body: Record<string, unknown>, timeoutSeconds: number): Promise<OpenAiResponse> {
+  if (!aiConfigured()) throw new AiError(AI_UNAVAILABLE);
+  const { key, baseURL } = aiEndpoint();
+  const signal = AbortSignal.timeout(timeoutSeconds * 1000);
+  for (let attempt = 0; ; attempt++) {
+    let response: Response;
+    let raw: string;
+    try {
+      response = await fetch(`${baseURL}/responses`, {
+        method: "POST",
+        headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
+        body: JSON.stringify({ ...body, stream: true, store: false }),
+        signal,
+      });
+      raw = await response.text();
+    } catch (error) {
+      if (signal.aborted) throw new AiError("The AI took too long to answer. Try again.");
+      if (attempt < OPENAI_RETRIES) continue;
+      console.error("AI request failed", error);
+      throw new AiError("Could not reach the AI service. Try again in a moment.");
+    }
+    if (response.ok) return lastOpenAiEvent(raw);
+
+    const code = /"code":\s*"([^"]+)"/.exec(raw)?.[1] ?? "";
+    // insufficient_quota arrives as a 429 but waiting doesn't help: the account is out of credit.
+    const outOfCredit = code === "insufficient_quota" || response.status === 402;
+    if ((response.status === 429 || response.status >= 500) && !outOfCredit && attempt < OPENAI_RETRIES) {
+      await new Promise((resolve) => setTimeout(resolve, 1000 * 2 ** attempt));
+      continue;
+    }
+    console.error(`AI request rejected (HTTP ${response.status})`, raw.slice(0, 500));
+    if (response.status === 401 || response.status === 403 || outOfCredit) throw new AiError(AI_UNAVAILABLE);
+    if (response.status === 429) throw new AiError("The AI service is busy. Try again in a moment.");
+    if (response.status >= 500) throw new AiError("The AI service is having trouble. Try again in a moment.");
+    throw new AiError("The AI service rejected the request. Check the configured model.");
+  }
+}
+
+/** The finished response out of a Responses API event stream. */
+export function lastOpenAiEvent(stream: string): OpenAiResponse {
+  let last: OpenAiResponse | null = null;
+  for (const line of stream.split(/\r?\n/)) {
+    if (!line.startsWith("data:")) continue;
+    try {
+      const event = JSON.parse(line.slice(5)) as { type?: string; response?: OpenAiResponse; message?: string };
+      if (event.response && /^response\.(completed|incomplete|failed)$/.test(event.type ?? "")) last = event.response;
+      else if (event.type === "error") last = { status: "failed", error: { message: event.message } };
+    } catch {
+      // "[DONE]" and partial lines
+    }
+  }
+  if (!last) throw new AiError("The AI sent an empty answer. Try again.");
+  return last;
+}
+
+/** Text and cited pages of a finished response; throws the merchant-readable reason when there is no answer. */
+export function readOpenAi(response: OpenAiResponse, refused: string): SearchAnswer {
+  if (response.status === "failed") {
+    console.error("AI response failed", response.error?.code, response.error?.message);
+    // An account without credit answers 200 and fails inside the stream.
+    const outOfCredit = /insufficient_quota|billing/.test(response.error?.code ?? "") || /no credits|quota|billing/i.test(response.error?.message ?? "");
+    throw new AiError(outOfCredit ? AI_UNAVAILABLE : "The AI service is having trouble. Try again in a moment.");
+  }
+  const parts = (response.output ?? []).filter((item) => item.type === "message").flatMap((item) => item.content ?? []);
+  if (parts.some((part) => part.type === "refusal")) throw new AiError(refused);
+  if (response.status === "incomplete") {
+    throw new AiError(response.incomplete_details?.reason === "content_filter" ? refused : "The answer was cut short. Try fewer items at once.");
+  }
+  const seen = new Set<string>();
+  const sources: Source[] = [];
+  let text = "";
+  for (const part of parts) {
+    if (part.type !== "output_text") continue;
+    text += part.text ?? "";
+    for (const a of part.annotations ?? []) {
+      if (a.type !== "url_citation" || !a.url || seen.has(a.url)) continue;
+      seen.add(a.url);
+      sources.push({ url: a.url, title: a.title || a.url });
+    }
+  }
+  return { text: text.trim(), sources };
+}
+
+async function openAiJson<T>(options: AskOptions, model: string): Promise<T> {
+  const big = options.size === "big";
+  const response = await openAiRequest(
+    {
+      model,
+      instructions: options.system,
+      input: [
+        {
+          role: "user",
+          content: [
+            ...(options.images ?? []).map((image) => ({ type: "input_image", image_url: `data:${image.media};base64,${image.base64}` })),
+            { type: "input_text", text: options.user },
+          ],
+        },
+      ],
+      // Reasoning tokens count against this limit too.
+      max_output_tokens: big ? 32000 : 8000,
+      ...(OPENAI_REASONING.test(model) ? { reasoning: { effort: big ? "medium" : "low" } } : {}),
+      text: { format: { type: "json_schema", name: "answer", strict: true, schema: options.schema } },
+    },
+    options.timeout ?? (big ? 600 : 120),
+  );
+  const { text } = readOpenAi(response, "The AI declined this request.");
+  if (!text) throw new AiError("The AI sent an empty answer. Try again.");
+  return parseJson<T>(text);
+}
+
+async function openAiSearch(options: { system: string; user: string; maxSearches?: number; timeout?: number }, model: string): Promise<SearchAnswer> {
+  const response = await openAiRequest(
+    {
+      model,
+      instructions: options.system,
+      input: options.user,
+      max_output_tokens: 8000,
+      ...(OPENAI_REASONING.test(model) ? { reasoning: { effort: "low" } } : {}),
+      tools: [{ type: "web_search" }],
+      max_tool_calls: options.maxSearches ?? 3,
+    },
+    options.timeout ?? 180,
+  );
+  return readOpenAi(response, "The AI declined this question.");
 }
