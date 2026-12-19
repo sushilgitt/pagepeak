@@ -305,9 +305,8 @@ async function openAiRequest(body: Record<string, unknown>, timeoutSeconds: numb
     }
     if (response.ok) return lastOpenAiEvent(raw);
 
-    const code = /"code":\s*"([^"]+)"/.exec(raw)?.[1] ?? "";
-    // insufficient_quota arrives as a 429 but waiting doesn't help: the account is out of credit.
-    const outOfCredit = code === "insufficient_quota" || response.status === 402;
+    // An empty account answers 429 (type insufficient_quota), but waiting doesn't help.
+    const outOfCredit = /insufficient_quota|credit_balance_exhausted/.test(raw) || response.status === 402;
     if ((response.status === 429 || response.status >= 500) && !outOfCredit && attempt < OPENAI_RETRIES) {
       await new Promise((resolve) => setTimeout(resolve, 1000 * 2 ** attempt));
       continue;
